@@ -18,6 +18,7 @@ from runqueue import apply, queue_id, replay
 
 SAMPLER = Path(__file__).resolve().parent / "skills/coordinate-project-runs/scripts/sample_macos.py"
 LIMITS = {"max_load_per_cpu": 0.8, "max_swapout_mib_per_s": 1.0, "min_disk_free_gib": 10.0}
+BOOT_READY_SECONDS = 420
 _lock_fd = ContextVar("simulator_lock_fd")
 
 
@@ -77,7 +78,12 @@ def _simctl(*args, timeout=20):
         result = subprocess.run(["/usr/bin/xcrun", "simctl", *args], capture_output=True,
                                 text=True, timeout=timeout, pass_fds=(_lock_fd.get(),))
     except subprocess.TimeoutExpired as error:
-        raise ValueError(f"simctl {args[0]} timed out after {timeout}s.") from error
+        output = error.stderr or error.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        lines = output.strip().splitlines()
+        detail = " " + lines[-1][-280:] if lines else ""
+        raise ValueError(f"simctl {args[0]} timed out after {timeout}s.{detail}") from error
     if result.returncode:
         raise ValueError(f"simctl {args[0]} failed ({result.returncode}): {result.stderr.strip()}")
     return result.stdout
@@ -157,7 +163,7 @@ def _run_check(udid, mode, sample):
         # interrupted boot may have raced a non-cooperating client.
         _simctl("boot", udid, timeout=90)
         try:
-            _simctl("bootstatus", udid, timeout=120)
+            _simctl("bootstatus", udid, timeout=BOOT_READY_SECONDS)
             ready = _observe(udid)
             if ready["state"] != "Booted":
                 raise ValueError(f"Boot verification reported {ready['state']}.")

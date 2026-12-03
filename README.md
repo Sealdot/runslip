@@ -44,7 +44,7 @@ At `awaiting_review`, inspect the frozen files and give them to the reviewer wit
 
 ## 发行验证与评测
 
-离线套件覆盖顺序、并发争抢、故障恢复、迟到回执、冻结文件被改写和独立安装。GitHub Actions 分别运行在 Linux、macOS、Windows，POSIX 执行器和设备锁只在适用的系统运行。本机实跑了两份 Codex 任务和两个独立 GPT 审阅会话。iOS 27 专用模拟器分别验证了高压暂停和低压开机关机，重复请求复用原收据。[各平台 CI](https://github.com/Sealdot/runslip/actions/workflows/ci.yml) · [真实模拟器运行记录](https://github.com/Sealdot/runslip/actions/workflows/simulator.yml) · [首版说明](https://github.com/Sealdot/runslip/releases/tag/v0.1.0)
+离线套件覆盖顺序、并发争抢、故障恢复、迟到回执、冻结文件被改写和独立安装。GitHub Actions 分别运行在 Linux、macOS、Windows，POSIX 执行器和设备锁只在适用的系统运行。本机实跑了两份 Codex 任务和两个独立 GPT 审阅会话。iOS 27 专用模拟器分别验证了高压暂停和低压开机关机，重复请求复用原收据。[各平台 CI](https://github.com/Sealdot/runslip/actions/workflows/ci.yml) · [真实模拟器运行记录](https://github.com/Sealdot/runslip/actions/workflows/simulator.yml) · [当前发行说明](https://github.com/Sealdot/runslip/releases/latest)
 
 ```sh
 python3 -m unittest discover -s tests -v

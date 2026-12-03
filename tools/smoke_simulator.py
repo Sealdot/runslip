@@ -84,7 +84,8 @@ def cleanup(marker):
 
 def queue(db, *args, payload=None):
     command = [sys.executable, str(ROOT / "runqueue.py"), "--db", str(db), *args]
-    result = subprocess.run(command, text=True, input=payload, capture_output=True, timeout=360)
+    # Allow time for initial boot, first-boot migrations and observed shutdown.
+    result = subprocess.run(command, text=True, input=payload, capture_output=True, timeout=720)
     if result.returncode:
         raise ValueError(result.stderr.strip() or f"{args[0]} exited {result.returncode}.")
     return json.loads(result.stdout)

@@ -100,6 +100,28 @@ class SimTests(unittest.TestCase):
         self.simctl.side_effect = [inventory("Shutdown")]
         self.assertEqual(self.check(reconcile=True)["outcome"], "reconciled")
 
+    def test_slow_cold_boot_and_timed_out_readiness_keep_distinct_outcomes(self):
+        def device(*args, timeout=20):
+            if args[0] == "list":
+                return inventory(next(observations))
+            if args[0] == "bootstatus" and timeout < required_seconds:
+                raise ValueError("simctl bootstatus timed out")
+            return ""
+
+        observations = iter(("Shutdown", "Booted", "Shutdown"))
+        required_seconds = 200
+        self.simctl.side_effect = device
+        self.assertEqual(self.check(mode="boot")["outcome"], "verified")
+        self.assertGreaterEqual(sim.BOOT_READY_SECONDS, required_seconds)
+        observations = iter(("Shutdown", "Shutdown"))
+        required_seconds = sim.BOOT_READY_SECONDS + 1
+        with self.assertRaisesRegex(ValueError, "bootstatus timed out"):
+            self.check(mode="boot", request="slow-again")
+        self.assertEqual(runqueue.replay(self.db).resources, {"ios-simulator:" + UDID: "active"})
+        with self.assertRaisesRegex(ValueError, "pending"):
+            self.check(mode="boot", request="slow-again")
+        self.assertEqual(self.check(reconcile=True, request="slow-again")["outcome"], "reconciled")
+
     def test_pressure_is_fail_closed_before_claim(self):
         for change in [{"memory_pressure": "warning"}, {"status": "partial"}, {"load_1m": 7},
                        {"swapout_mib_per_s": 2}, {"disk_free_gib": 9}, {"load_1m": float("nan")},

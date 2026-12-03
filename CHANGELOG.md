@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.1 · 2026-12-03
+
+- Allow seven minutes for a fresh iOS simulator to finish booting. Preserve its last reported status if readiness times out and require an observed return before releasing the claim.
+- Verify a release tag on either a standard Apple Silicon or an Intel GitHub-hosted Mac. The smoke test allows time for admission, boot and shutdown.
+
 ## v0.1.0 · 2026-12-03
 
 - Run an ordered project manifest, dispatch one Codex attempt at a time, and resume from a persistent SQLite ledger. Bound attempts, timeouts and explicit recovery keep retries observable.
