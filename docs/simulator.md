@@ -56,7 +56,7 @@ python3 runqueue.py --db "$queue" sim-reconcile "$project" \
 
 在已安装 iOS 运行时的 Mac 上执行 `python3 tools/smoke_simulator.py`。脚本从运行时支持的 iPhone 型号中选择一个，创建带唯一名称的临时设备和独立队列，通过 CLI 分别执行 inventory、boot 和各自的请求重放，并打印实测状态、事件数及归还收据。结束时按专用设备标识删除并复查；常用开发设备可以继续使用。
 
-GitHub Actions 的 **Real iOS simulator smoke** 工作流支持手动运行。它在 GitHub 托管的 macOS runner 上使用相同脚本，允许最多 180 秒等待主机压力缓解。最终仍超限、未取得真实开关机收据或未清理设备时，任务失败。工作流会在独立清理步骤中复查本次运行的设备标记，可在日志中核对脚本输出。[冒烟脚本](../tools/smoke_simulator.py) · [工作流](../.github/workflows/simulator.yml)
+GitHub Actions 的 **Real iOS simulator smoke** 工作流支持手动运行。它在 GitHub 托管的 macOS runner 上使用相同脚本，允许最多 600 秒等待新启动的托管主机负载回落。最终仍超限、未取得真实开关机收据或未清理设备时，任务失败。工作流会在独立清理步骤中复查本次运行的设备标记，可在日志中核对脚本输出。[冒烟脚本](../tools/smoke_simulator.py) · [工作流](../.github/workflows/simulator.yml)
 
 2026-12-03 在同一台 8 核 Mac 上做了两次独立实测，均使用新建的专用 iOS 27.0 设备。
 
