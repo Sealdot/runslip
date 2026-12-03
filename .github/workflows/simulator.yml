@@ -1,18 +1,30 @@
 name: Real iOS simulator smoke
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted Mac architecture
+        type: choice
+        options: [macos-latest, macos-15-intel]
+        default: macos-latest
+      source_ref:
+        description: Optional release tag or commit to verify
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   simulator:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.source_ref || github.sha }}
       - name: Verify real inventory, boot, shutdown and idempotent retries
         run: python3 tools/smoke_simulator.py --wait-seconds 600 --marker "$RUNNER_TEMP/runslip-smoke.json"
       - name: Clean up the dedicated device after interruption
