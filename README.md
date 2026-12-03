@@ -1,8 +1,8 @@
-# Project Run Queue
+# RunSlip · 开工签
 
-A local queue for projects that share a development machine and an independent reviewer. A worker can return a test device immediately. The next project starts after the reviewer accepts the current candidate. The preview runs offline with the Python standard library.
+A local queue for AI coding projects that share one machine. Track who holds a resource and start the next project after review sign-off.
 
-多项目共用开发机时，实现者、审阅者和设备各有自己的进度。这个原型用一个本地账本保存项目顺序、资源归还、版本证据和审阅决定。适合想先在一台机器上验证这套方法的个人开发者或小团队。
+几个 AI 项目共用一台开发机时，每个项目都有一张“开工签”，记下谁在用设备、送审的是哪个版本、审阅者怎么判。设备用完就能归还，当前里程碑签收后，下个项目才开工。中途换人也能沿着这张签接手。
 
 ## 三分钟体验
 
