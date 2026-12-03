@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""A local, event-based preview of a project queue with independent reviews."""
+
+import argparse
+import json
+import sqlite3
+import sys
+import uuid
+from contextlib import closing
+from pathlib import Path
+
+
+class QueueError(ValueError):
+    pass
+
+
+FIELDS = {
+    "plan": ("goal", "reviewer"),
+    "start": ("worker",),
+    "acquire": ("run", "resource"),
+    "release": ("run", "resource"),
+    "handoff": ("run", "worker"),
+    "submit": ("run", "candidate", "environment", "evidence"),
+    "review": ("submission", "candidate", "reviewer", "decision", "receipt"),
+    "note": ("text",),
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise QueueError(message)
+
+
+def validate(event):
+    require(isinstance(event, dict), "An event must be a JSON object.")
+    kind = event.get("type")
+    require(isinstance(kind, str) and kind in FIELDS, "Unknown event type.")
+    keys = {"id", "type", "project", *FIELDS[kind]}
+    require(set(event) == keys, f"{kind}: expected fields {', '.join(sorted(keys))}.")
+    for key in keys:
+        value = event[key]
+        require(isinstance(value, str) and value.strip(), f"{kind}: empty {key}.")
+
+
+class Queue:
+    def __init__(self):
+        self.projects = {}
+        self.resources = {}
+
+    def head(self):
+        return next((name for name, p in self.projects.items() if p["phase"] != "accepted"), None)
+
+    def advance(self, event):
+        kind, name, event_id = event["type"], event["project"], event["id"]
+        if kind == "plan":
+            require(name not in self.projects, f"{name} already exists in this queue.")
+            self.projects[name] = {
+                "phase": "queued", "goal": event["goal"], "reviewer": event["reviewer"],
+                "run": None, "worker": None, "submission": None, "last_review": None,
+            }
+            return
+
+        require(name in self.projects, f"Unknown project {name}.")
+        project = self.projects[name]
+        if kind == "note":
+            return
+        require(self.head() == name, f"Cannot advance {name}. Current queue head: {self.head()}.")
+        if kind == "start":
+            require(project["phase"] in ("queued", "changes"), "Project is not ready for a new attempt.")
+            project.update(phase="working", run=event_id, worker=event["worker"])
+            return
+        if kind == "review":
+            require(project["phase"] == "review", "No submission awaits review.")
+            submitted = project["submission"]
+            require(event["submission"] == submitted["id"] and event["candidate"] == submitted["candidate"],
+                    "Review must reference the current submission and candidate.")
+            require(event["reviewer"] == project["reviewer"], "Reviewer differs from the plan.")
+            require(event["decision"] in ("accepted", "changes"), "Decision must be accepted or changes.")
+            project.update(phase=event["decision"], last_review=event.copy())
+            return
+
+        require(project["phase"] == "working" and project["run"] == event["run"],
+                "This worker attempt is no longer active.")
+        if kind == "acquire":
+            resource = event["resource"]
+            require(resource not in self.resources, f"Resource {resource} is already held.")
+            self.resources[resource] = event["run"]
+            return
+        if kind == "release":
+            resource = event["resource"]
+            require(self.resources.get(resource) == event["run"], f"This run does not hold {resource}.")
+            del self.resources[resource]
+            return
+
+        require(event["run"] not in self.resources.values(), "Record resource return first.")
+        if kind == "handoff":
+            require(event["worker"] != project["worker"], "Set a different worker for handoff.")
+            project.update(run=event_id, worker=event["worker"])
+        elif kind == "submit":
+            project.update(phase="review", submission=event.copy())
+
+    def snapshot(self):
+        return {"head": self.head(), "resources": self.resources, "projects": self.projects}
+
+
+def connect(path):
+    if str(path) != ":memory:":
+        path = Path(path).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(path, timeout=5)
+    db.execute("""CREATE TABLE IF NOT EXISTS events (
+        seq INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, payload TEXT NOT NULL,
+        recorded_utc TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    )""")
+    return db
+
+
+def replay(db):
+    state = Queue()
+    for (payload,) in db.execute("SELECT payload FROM events ORDER BY seq"):
+        state.advance(json.loads(payload))
+    return state
+
+
+def apply(db, batch):
+    if isinstance(batch, dict):
+        batch = [batch]
+    require(isinstance(batch, list) and batch, "Provide an event or a nonempty event array.")
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        state = replay(db)
+        added = 0
+        for event in batch:
+            validate(event)
+            payload = json.dumps(event, ensure_ascii=False, sort_keys=True)
+            prior = db.execute("SELECT payload FROM events WHERE id = ?", (event["id"],)).fetchone()
+            if prior:
+                require(prior[0] == payload, "Event ID was already used with different content.")
+                continue
+            state.advance(event)
+            db.execute("INSERT INTO events (id, payload) VALUES (?, ?)", (event["id"], payload))
+            added += 1
+    return added, state
+
+
+def history(db, name=None):
+    for seq, timestamp, raw in db.execute("SELECT seq, recorded_utc, payload FROM events ORDER BY seq"):
+        event = json.loads(raw)
+        if name is None or name == event["project"]:
+            yield {"seq": seq, "recorded_utc": timestamp, "event": event}
+
+
+def print_json(value):
+    print(json.dumps(value, ensure_ascii=False, indent=2))
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--db", default=".runqueue/state.sqlite3", help="shared local queue file")
+    commands = cli.add_subparsers(dest="action", required=True)
+    commands.add_parser("demo", help="walk through the bundled fictional example in memory")
+    commands.add_parser("status", help="show queue head, resource claims and review state")
+    ingest = commands.add_parser("apply", help="record one event or an atomic batch of events")
+    ingest.add_argument("file", help="JSON file, or - for stdin")
+    log = commands.add_parser("history", help="show local event and note history")
+    log.add_argument("--project")
+    note = commands.add_parser("note", help="append a private observation or progress note")
+    note.add_argument("project")
+    note.add_argument("text")
+    args = cli.parse_args()
+    try:
+        with closing(connect(":memory:" if args.action == "demo" else args.db)) as db:
+            if args.action == "demo":
+                example = Path(__file__).resolve().parent / "examples" / "two-projects.json"
+                for event in json.loads(example.read_text(encoding="utf-8")):
+                    _, state = apply(db, event)
+                    phase = state.projects[event["project"]]["phase"]
+                    print(f"{event['id']:12} {event['type']:8} {event['project']:6} {phase:9} "
+                          f"head={state.head()} resources={','.join(state.resources) or '-'}")
+            elif args.action == "apply":
+                raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
+                added, state = apply(db, json.loads(raw))
+                print_json({"added": added, "head": state.head()})
+            elif args.action == "note":
+                event = {"id": uuid.uuid4().hex, "type": "note", "project": args.project, "text": args.text}
+                apply(db, event)
+                print_json({"note_id": event["id"]})
+            elif args.action == "status":
+                print_json(replay(db).snapshot())
+            elif args.action == "history":
+                print_json(list(history(db, args.project)))
+    except (OSError, sqlite3.Error, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

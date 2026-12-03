@@ -1,0 +1,16 @@
+[
+  {"id":"plan-atlas","type":"plan","project":"atlas","goal":"A fresh export opens in the target viewer","reviewer":"gpt-review"},
+  {"id":"plan-birch","type":"plan","project":"birch","goal":"A saved item can be reopened","reviewer":"gpt-review"},
+  {"id":"atlas-r1","type":"start","project":"atlas","worker":"codex"},
+  {"id":"take-1","type":"acquire","project":"atlas","run":"atlas-r1","resource":"test-device"},
+  {"id":"give-1","type":"release","project":"atlas","run":"atlas-r1","resource":"test-device"},
+  {"id":"proof-1","type":"submit","project":"atlas","run":"atlas-r1","candidate":"demo-v1","environment":"simulated","evidence":"fixture: export created, viewer check missing"},
+  {"id":"review-1","type":"review","project":"atlas","submission":"proof-1","candidate":"demo-v1","reviewer":"gpt-review","decision":"changes","receipt":"fixture: show the new export opening in the viewer"},
+  {"id":"atlas-r2","type":"start","project":"atlas","worker":"codex"},
+  {"id":"atlas-relay","type":"handoff","project":"atlas","run":"atlas-r2","worker":"backup-worker"},
+  {"id":"take-2","type":"acquire","project":"atlas","run":"atlas-relay","resource":"test-device"},
+  {"id":"give-2","type":"release","project":"atlas","run":"atlas-relay","resource":"test-device"},
+  {"id":"proof-2","type":"submit","project":"atlas","run":"atlas-relay","candidate":"demo-v2","environment":"simulated","evidence":"fixture: created file and opened file share the same ID"},
+  {"id":"review-2","type":"review","project":"atlas","submission":"proof-2","candidate":"demo-v2","reviewer":"gpt-review","decision":"accepted","receipt":"fixture: viewer and file ID match for demo-v2"},
+  {"id":"birch-r1","type":"start","project":"birch","worker":"codex"}
+]
