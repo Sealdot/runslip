@@ -3,6 +3,7 @@
 ## v0.1.1 · 2026-12-03
 
 - Allow seven minutes for a fresh iOS simulator to finish booting. Preserve its last reported status if readiness times out and require an observed return before releasing the claim.
+- Observe the device after a delayed shutdown command and preserve both readiness and return errors when the final state is unknown.
 - Verify a release tag on either a standard Apple Silicon or an Intel GitHub-hosted Mac. The smoke test allows time for admission, boot and shutdown.
 
 ## v0.1.0 · 2026-12-03

@@ -54,7 +54,7 @@ python3 runqueue.py --db "$queue" sim-reconcile "$project" \
 
 ## 在专用临时设备上验证完整 CLI
 
-在已安装 iOS 运行时的 Mac 上执行 `python3 tools/smoke_simulator.py`。脚本从运行时支持的 iPhone 型号中选择一个，创建带唯一名称的临时设备和独立队列，通过 CLI 分别执行 inventory、boot 和各自的请求重放，并打印实测状态、事件数及归还收据。结束时按专用设备标识删除并复查；常用开发设备可以继续使用。
+在已安装 iOS 运行时的 Mac 上执行 `python3 tools/smoke_simulator.py`。脚本优先选择运行时支持的小尺寸 iPhone SE，若无此型号则使用运行时列出的首个 iPhone，创建带唯一名称的临时设备和独立队列，通过 CLI 分别执行 inventory、boot 和各自的请求重放，并打印实测状态、事件数及归还收据。结束时按专用设备标识删除并复查；常用开发设备可以继续使用。
 
 GitHub Actions 的 **Real iOS simulator smoke** 工作流支持手动运行。选择托管 Mac 的架构，并可提供要核验的发布标签。工作流在所选代码上运行同一脚本，最多等 600 秒让新主机的负载回落。最终仍超限、未取得真实开关机收据或未清理设备时，任务失败。独立清理步骤会复查本次设备标记，日志保留每一步的观察。[冒烟脚本](../tools/smoke_simulator.py) · [工作流](../.github/workflows/simulator.yml)
 
@@ -65,6 +65,6 @@ GitHub Actions 的 **Real iOS simulator smoke** 工作流支持手动运行。�
 | 内存压力 warning，一分钟负载 10.14，换出 0 MiB/s，可用空间 12.83 GiB | 清点时两次读到 `Shutdown`。重放仍为 5 条事件。开机请求在主机准入处被拦截，脚本清理了设备。 |
 | 内存压力 normal，一分钟负载 5.24，换出 0 MiB/s，可用空间 12.62 GiB | 从 `Shutdown` 开始，通过 `bootstatus`，观察到 `Booted`，关机后实际读到 `Shutdown`。从初始到归还观测约 96 秒。重复请求复用相同收据，账本保持 8 条事件。脚本删除专用设备并复查。 |
 
-v0.1.0 的一次托管 Intel Mac 验证超过了 120 秒就绪等待时间，归还进入待核对。v0.1.1 将首次开机就绪等待延长至 420 秒，超时会记录最后的状态消息。环境压力准入、就绪观测和关机归还各自核验。[原运行记录](https://github.com/Sealdot/runslip/actions/runs/47108133612)
+v0.1.0 的一次托管 Intel Mac 验证超过了 120 秒就绪等待时间，归还进入待核对。v0.1.1 将首次开机就绪等待延长至 420 秒，超时会记录最后的状态消息。关机命令超时后继续查询设备，只有观察到实际关机才可归还。如果就绪和归还都失败，两段错误分别保留。环境压力准入、就绪观测和关机归还各自核验。[原运行记录](https://github.com/Sealdot/runslip/actions/runs/47108133612)
 
 这些结果验证模拟器运行时和归还行为。应用自身的功能验收仍由项目提供证据。

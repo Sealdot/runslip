@@ -37,7 +37,8 @@ def select_device():
         iphones = [d for d in runtime.get("supportedDeviceTypes", [])
                    if d.get("productFamily") == "iPhone"]
         if iphones:
-            return runtime["identifier"], iphones[0]["identifier"]
+            compact = next((d for d in iphones if d["identifier"].endswith("iPhone-SE-3rd-generation")), iphones[0])
+            return runtime["identifier"], compact["identifier"]
     raise ValueError("Xcode must have an available iOS runtime with a supported iPhone device type.")
 
 
@@ -85,7 +86,7 @@ def cleanup(marker):
 def queue(db, *args, payload=None):
     command = [sys.executable, str(ROOT / "runqueue.py"), "--db", str(db), *args]
     # Allow time for initial boot, first-boot migrations and observed shutdown.
-    result = subprocess.run(command, text=True, input=payload, capture_output=True, timeout=720)
+    result = subprocess.run(command, text=True, input=payload, capture_output=True, timeout=900)
     if result.returncode:
         raise ValueError(result.stderr.strip() or f"{args[0]} exited {result.returncode}.")
     return json.loads(result.stdout)

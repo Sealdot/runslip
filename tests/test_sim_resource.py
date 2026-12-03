@@ -93,7 +93,7 @@ class SimTests(unittest.TestCase):
     def test_successful_shutdown_command_needs_a_real_shutdown_observation(self):
         self.simctl.side_effect = [inventory("Shutdown"), "", "", inventory("Booted"), "",
                                    inventory("Shutting Down")]
-        with patch.object(sim.time, "monotonic", side_effect=[0, 0, 40]):
+        with patch.object(sim.time, "monotonic", side_effect=[0, 0, sim.RETURN_SECONDS + 1]):
             with self.assertRaisesRegex(ValueError, "Shutting Down"):
                 self.check(mode="boot")
         self.assertEqual(runqueue.replay(self.db).resources, {"ios-simulator:" + UDID: "active"})
@@ -113,7 +113,7 @@ class SimTests(unittest.TestCase):
         self.simctl.side_effect = device
         self.assertEqual(self.check(mode="boot")["outcome"], "verified")
         self.assertGreaterEqual(sim.BOOT_READY_SECONDS, required_seconds)
-        observations = iter(("Shutdown", "Shutdown"))
+        observations = iter(("Shutdown", "Shutdown", "Shutdown"))
         required_seconds = sim.BOOT_READY_SECONDS + 1
         with self.assertRaisesRegex(ValueError, "bootstatus timed out"):
             self.check(mode="boot", request="slow-again")
@@ -121,6 +121,23 @@ class SimTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pending"):
             self.check(mode="boot", request="slow-again")
         self.assertEqual(self.check(reconcile=True, request="slow-again")["outcome"], "reconciled")
+
+    def test_timeout_of_shutdown_command_can_be_resolved_by_observation(self):
+        self.simctl.side_effect = [inventory("Shutdown"), "", "", inventory("Booted"),
+                                   ValueError("shutdown timed out"), inventory("Shutdown")]
+        receipt = self.check(mode="boot")
+        self.assertEqual(receipt["outcome"], "verified")
+        self.assertEqual(receipt["returned"]["state"], "Shutdown")
+        self.assertEqual(receipt["shutdown_command_warning"], "shutdown timed out")
+        self.assertFalse(runqueue.replay(self.db).resources)
+
+    def test_unconfirmed_return_reports_both_readiness_and_return_failure(self):
+        self.simctl.side_effect = [inventory("Shutdown"), "", ValueError("readiness expired"),
+                                   ValueError("shutdown timed out"), inventory("Booted")]
+        with patch.object(sim.time, "monotonic", side_effect=[0, 0, sim.RETURN_SECONDS + 1]):
+            with self.assertRaisesRegex(ValueError, "readiness expired.*shutdown timed out.*Booted"):
+                self.check(mode="boot")
+        self.assertEqual(runqueue.replay(self.db).resources, {"ios-simulator:" + UDID: "active"})
 
     def test_pressure_is_fail_closed_before_claim(self):
         for change in [{"memory_pressure": "warning"}, {"status": "partial"}, {"load_1m": 7},

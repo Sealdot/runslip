@@ -19,6 +19,7 @@ from runqueue import apply, queue_id, replay
 SAMPLER = Path(__file__).resolve().parent / "skills/coordinate-project-runs/scripts/sample_macos.py"
 LIMITS = {"max_load_per_cpu": 0.8, "max_swapout_mib_per_s": 1.0, "min_disk_free_gib": 10.0}
 BOOT_READY_SECONDS = 420
+RETURN_SECONDS = 120
 _lock_fd = ContextVar("simulator_lock_fd")
 
 
@@ -144,7 +145,7 @@ def _admit_boot(sample):
 
 
 def _shutdown_observation(udid, wait=False):
-    deadline = time.monotonic() + (35 if wait else 0)
+    deadline = time.monotonic() + (RETURN_SECONDS if wait else 0)
     while True:
         observation = _observe(udid)
         if observation["state"] == "Shutdown":
@@ -152,6 +153,21 @@ def _shutdown_observation(udid, wait=False):
         if time.monotonic() >= deadline:
             raise ValueError(f"Simulator {udid} reports {observation['state']}; Shutdown required.")
         time.sleep(1)
+
+
+def _return_device(udid):
+    warning = None
+    try:
+        _simctl("shutdown", udid, timeout=RETURN_SECONDS)
+    except (OSError, ValueError) as error:
+        warning = str(error)
+    try:
+        observation = _shutdown_observation(udid, wait=True)
+    except (OSError, ValueError) as error:
+        if warning:
+            raise ValueError(f"{warning} Return observation: {error}") from error
+        raise
+    return observation, warning
 
 
 def _run_check(udid, mode, sample):
@@ -162,15 +178,28 @@ def _run_check(udid, mode, sample):
         # Only a successful boot command authorizes our shutdown. Failed or
         # interrupted boot may have raced a non-cooperating client.
         _simctl("boot", udid, timeout=90)
+        readiness_error = None
         try:
             _simctl("bootstatus", udid, timeout=BOOT_READY_SECONDS)
             ready = _observe(udid)
             if ready["state"] != "Booted":
                 raise ValueError(f"Boot verification reported {ready['state']}.")
             evidence["booted"] = ready
+        except (OSError, ValueError) as error:
+            readiness_error = error
         finally:
-            _simctl("shutdown", udid, timeout=45)
-    evidence["returned"] = _shutdown_observation(udid, wait=(mode == "boot"))
+            try:
+                evidence["returned"], warning = _return_device(udid)
+            except (OSError, ValueError) as error:
+                if readiness_error is not None:
+                    raise ValueError(f"Readiness: {readiness_error}. Return: {error}") from error
+                raise
+            if warning:
+                evidence["shutdown_command_warning"] = warning
+        if readiness_error is not None:
+            raise readiness_error
+    else:
+        evidence["returned"] = _shutdown_observation(udid)
     return evidence
 
 
