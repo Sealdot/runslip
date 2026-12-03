@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""A local, event-based preview of a project queue with independent reviews."""
+"""RunSlip: a local project queue with shared resources and independent review."""
 
 import argparse
 import json
+import re
 import sqlite3
 import sys
 import uuid
@@ -20,6 +21,7 @@ FIELDS = {
     "acquire": ("run", "resource"),
     "release": ("run", "resource"),
     "handoff": ("run", "worker"),
+    "interrupt": ("run", "reason"),
     "submit": ("run", "candidate", "environment", "evidence"),
     "review": ("submission", "candidate", "reviewer", "decision", "receipt"),
     "note": ("text",),
@@ -66,7 +68,7 @@ class Queue:
             return
         require(self.head() == name, f"Cannot advance {name}. Current queue head: {self.head()}.")
         if kind == "start":
-            require(project["phase"] in ("queued", "changes"), "Project is not ready for a new attempt.")
+            require(project["phase"] in ("queued", "changes", "blocked"), "Project is not ready for a new attempt.")
             project.update(phase="working", run=event_id, worker=event["worker"])
             return
         if kind == "review":
@@ -96,6 +98,8 @@ class Queue:
         if kind == "handoff":
             require(event["worker"] != project["worker"], "Set a different worker for handoff.")
             project.update(run=event_id, worker=event["worker"])
+        elif kind == "interrupt":
+            project.update(phase="blocked", reason=event["reason"])
         elif kind == "submit":
             project.update(phase="review", submission=event.copy())
 
@@ -122,25 +126,75 @@ def replay(db):
     return state
 
 
-def apply(db, batch):
+def queue_id(db, *, create=True):
+    """Identify a ledger across restarts. Preserve a transaction owned by the caller."""
+    table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='queue_identity'").fetchone()
+    if table:
+        row = db.execute("SELECT value FROM queue_identity WHERE slot=1").fetchone()
+        if row:
+            return row[0]
+    if not create:
+        return None
+    own = not db.in_transaction
+    try:
+        if own:
+            db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS queue_identity (slot INTEGER PRIMARY KEY CHECK(slot=1), value TEXT NOT NULL)")
+        db.execute("INSERT OR IGNORE INTO queue_identity(slot,value) VALUES(1,?)", (uuid.uuid4().hex,))
+        value = db.execute("SELECT value FROM queue_identity WHERE slot=1").fetchone()[0]
+        if own:
+            db.commit()
+        return value
+    except BaseException:
+        if own:
+            db.rollback()
+        raise
+
+
+def append_events(db, batch, *, origin="manual"):
+    """Append to the caller's write transaction, including managed-run checks."""
+    from codex_dispatch import guard_event
+
+    require(db.in_transaction, "An active write transaction is required.")
     if isinstance(batch, dict):
         batch = [batch]
     require(isinstance(batch, list) and batch, "Provide an event or a nonempty event array.")
+    state = replay(db)
+    added = 0
+    for event in batch:
+        validate(event)
+        payload = json.dumps(event, ensure_ascii=False, sort_keys=True)
+        prior = db.execute("SELECT payload FROM events WHERE id = ?", (event["id"],)).fetchone()
+        if prior:
+            require(prior[0] == payload, "Event ID was already used with different content.")
+            continue
+        kind = event["type"]
+        if re.fullmatch(r"sim-[0-9a-f]{32}-(?:receipt|acquire|release)", event["id"]):
+            require(origin == "simulator", "This event ID is reserved for observed simulator operations.")
+        if kind in ("acquire", "release") and event["resource"].casefold().startswith("ios-simulator:"):
+            require(origin == "simulator", "Use sim-check or sim-reconcile for a managed iOS simulator.")
+        if kind in ("start", "handoff", "interrupt", "submit", "review"):
+            has_plans = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pilot_projects'").fetchone()
+            if has_plans and db.execute("SELECT 1 FROM pilot_projects WHERE name=?", (event["project"],)).fetchone():
+                allowed = {"start": ("manifest_dispatch",), "handoff": (), "submit": ("manifest_evidence",),
+                           "interrupt": ("manifest_evidence", "dispatch_recovery"), "review": ("review_import",)}
+                require(origin in allowed[kind],
+                        "This project is managed by run-plan. Use its dispatch, recovery or review-import entry point.")
+                if kind == "review" and event["decision"] == "accepted":
+                    from pilot_loop import verify_submission
+                    require(state.projects[event["project"]]["phase"] == "review", "No submission awaits review.")
+                    verify_submission(db, event["project"], state.projects[event["project"]]["submission"])
+        guard_event(db, event, origin=origin)
+        state.advance(event)
+        db.execute("INSERT INTO events (id, payload) VALUES (?, ?)", (event["id"], payload))
+        added += 1
+    return added, state
+
+
+def apply(db, batch, *, origin="manual"):
     with db:
         db.execute("BEGIN IMMEDIATE")
-        state = replay(db)
-        added = 0
-        for event in batch:
-            validate(event)
-            payload = json.dumps(event, ensure_ascii=False, sort_keys=True)
-            prior = db.execute("SELECT payload FROM events WHERE id = ?", (event["id"],)).fetchone()
-            if prior:
-                require(prior[0] == payload, "Event ID was already used with different content.")
-                continue
-            state.advance(event)
-            db.execute("INSERT INTO events (id, payload) VALUES (?, ?)", (event["id"], payload))
-            added += 1
-    return added, state
+        return append_events(db, batch, origin=origin)
 
 
 def history(db, name=None):
@@ -155,11 +209,16 @@ def print_json(value):
 
 
 def main():
+    import codex_dispatch
+    import review_packet
+    import sim_resource
+    import pilot_loop
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--db", default=".runqueue/state.sqlite3", help="shared local queue file")
     commands = cli.add_subparsers(dest="action", required=True)
     commands.add_parser("demo", help="walk through the bundled fictional example in memory")
-    commands.add_parser("status", help="show queue head, resource claims and review state")
+    status = commands.add_parser("status", help="show queue head, resource claims and review state")
+    status.add_argument("--brief", action="store_true", help="show the current blocker and next owner")
     ingest = commands.add_parser("apply", help="record one event or an atomic batch of events")
     ingest.add_argument("file", help="JSON file, or - for stdin")
     log = commands.add_parser("history", help="show local event and note history")
@@ -167,10 +226,14 @@ def main():
     note = commands.add_parser("note", help="append a private observation or progress note")
     note.add_argument("project")
     note.add_argument("text")
+    for module in (codex_dispatch, review_packet, sim_resource, pilot_loop):
+        module.add_commands(commands)
     args = cli.parse_args()
     try:
         with closing(connect(":memory:" if args.action == "demo" else args.db)) as db:
-            if args.action == "demo":
+            if hasattr(args, "pilot_handler"):
+                print_json(args.pilot_handler(db, args))
+            elif args.action == "demo":
                 example = Path(__file__).resolve().parent / "examples" / "two-projects.json"
                 for event in json.loads(example.read_text(encoding="utf-8")):
                     _, state = apply(db, event)
@@ -179,14 +242,16 @@ def main():
                           f"head={state.head()} resources={','.join(state.resources) or '-'}")
             elif args.action == "apply":
                 raw = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
-                added, state = apply(db, json.loads(raw))
+                batch = json.loads(raw)
+                added, state = apply(db, batch)
                 print_json({"added": added, "head": state.head()})
             elif args.action == "note":
                 event = {"id": uuid.uuid4().hex, "type": "note", "project": args.project, "text": args.text}
                 apply(db, event)
                 print_json({"note_id": event["id"]})
             elif args.action == "status":
-                print_json(replay(db).snapshot())
+                state = replay(db)
+                print_json(pilot_loop.brief(state) if args.brief else state.snapshot())
             elif args.action == "history":
                 print_json(list(history(db, args.project)))
     except (OSError, sqlite3.Error, ValueError) as error:

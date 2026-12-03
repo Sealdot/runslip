@@ -1,0 +1,20 @@
+name: Real iOS simulator smoke
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify real inventory, boot, shutdown and idempotent retries
+        run: python3 tools/smoke_simulator.py --wait-seconds 180 --marker "$RUNNER_TEMP/runslip-smoke.json"
+      - name: Clean up the dedicated device after interruption
+        if: ${{ always() }}
+        run: python3 tools/smoke_simulator.py --cleanup-only --marker "$RUNNER_TEMP/runslip-smoke.json"

@@ -1,6 +1,10 @@
 .runqueue/
 evidence/
 *.sqlite*
+*.db
+*.db-*
+*.dispatch/
+*.artifacts/
 __pycache__/
 *.pyc
 .DS_Store

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "atlas",
+      "goal": "Opening artifact.txt shows exactly four lines: ATLAS ARTIFACT v1, red, green, blue, followed by a final newline.",
+      "reviewer": "gpt-review",
+      "workspace": "./atlas",
+      "task": "Write artifact.txt containing exactly these four lines and nothing else:\nATLAS ARTIFACT v1\nred\ngreen\nblue\nThe file must end with a trailing newline. Acceptance: opening artifact.txt shows the header line 'ATLAS ARTIFACT v1' followed by red, green, blue in that order, one per line. Work only in this project directory.",
+      "candidate_files": [
+        "artifact.txt"
+      ],
+      "sandbox": "workspace-write",
+      "max_attempts": 2
+    },
+    {
+      "id": "birch",
+      "goal": "Opening artifact.txt shows exactly three lines: BIRCH ARTIFACT v1, 2 3 5 7 11, and sum=28, followed by a final newline.",
+      "reviewer": "gpt-review",
+      "workspace": "./birch",
+      "task": "Write artifact.txt containing exactly these three lines and nothing else:\nBIRCH ARTIFACT v1\n2 3 5 7 11\nsum=28\nThe file must end with a trailing newline. Acceptance: opening artifact.txt shows the header line 'BIRCH ARTIFACT v1', a line with the primes '2 3 5 7 11' separated by single spaces, and a final line 'sum=28'. Work only in this project directory.",
+      "candidate_files": [
+        "artifact.txt"
+      ],
+      "sandbox": "workspace-write",
+      "max_attempts": 2
+    }
+  ]
+}

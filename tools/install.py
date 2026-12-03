@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Install the RunSlip command under a local prefix on macOS or Linux."""
+
+import argparse
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+# Keep the release payload explicit so local scripts, ledgers and evidence stay private.
+PAYLOAD = (
+    "runqueue.py",
+    "codex_dispatch.py",
+    "pilot_loop.py",
+    "review_packet.py",
+    "sim_resource.py",
+    "examples/demo-plan.json",
+    "examples/two-projects.json",
+    "skills/coordinate-project-runs/SKILL.md",
+    "skills/coordinate-project-runs/scripts/sample_macos.py",
+    "LICENSE",
+)
+
+
+def install(prefix):
+    """Publish a fresh bundle, then expose it through a relative executable link."""
+    prefix = prefix.expanduser().absolute()
+    bindir = prefix / "bin"
+    share = prefix / "share"
+    command = bindir / "runslip"
+    bundle = share / "runslip"
+    for directory in (prefix, bindir, share):
+        if directory.is_symlink():
+            raise OSError(f"Installation directory is a symbolic link: {directory}")
+    for target in (command, bundle):
+        if os.path.lexists(target):
+            raise FileExistsError(f"{target} already exists. Choose a fresh --prefix.")
+
+    bindir.mkdir(parents=True, exist_ok=True)
+    share.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".runslip-", dir=share) as scratch:
+        staged = Path(scratch) / "runslip"
+        for relative in PAYLOAD:
+            target = staged / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, target)
+        (staged / "runqueue.py").chmod(0o755)
+
+        # Reserve the name exclusively. A POSIX rename alone can replace an empty directory.
+        bundle.mkdir()
+        try:
+            staged.replace(bundle)
+            command.symlink_to(Path("..") / "share" / "runslip" / "runqueue.py")
+        except BaseException:
+            if staged.exists():
+                bundle.rmdir()
+            else:
+                bundle.rename(staged)
+            raise
+    return command
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prefix", type=Path, default=Path.home() / ".local",
+                        help="install below this directory (default: ~/.local)")
+    args = parser.parse_args()
+    if os.name != "posix":
+        parser.exit(2, "On Windows, run from the source directory: py -3 runqueue.py demo\n")
+    if sys.version_info < (3, 9):
+        parser.exit(2, "RunSlip requires Python 3.9 or newer.\n")
+    try:
+        command = install(args.prefix)
+    except OSError as error:
+        parser.exit(2, f"Installation failed: {error}\n")
+    print(f"Installed {command}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

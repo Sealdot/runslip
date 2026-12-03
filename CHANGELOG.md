@@ -1,9 +1,9 @@
-# 版本记录
+# Changelog
 
-## 未发布
+## v0.1.0 · 2026-12-03
 
-- 对外预览使用 RunSlip（开工签）作为项目名。
-- 发布准备新增产品与架构规划、按能力区分的兼容矩阵，以及可复核 AIDev 和 Google 集群样本的评测方案。[产品规划](docs/product-plan.md) · [评测方案](docs/evaluation.md)
-- 项目队列保存本轮目标和指定审阅者，设备归还、候选提交与审阅结论分别登记。
-- 退回补证后保留原目标，交接给新执行者时更换执行号，迟到的旧回执按原提交识别。
-- 本机笔记、虚构示例和回归用例用于将实操经验整理为可复用的规则。
+- Run an ordered project manifest, dispatch one Codex attempt at a time, and resume from a persistent SQLite ledger. Bound attempts, timeouts and explicit recovery keep retries observable.
+- Freeze the declared candidate files, export an independent review packet and import a decision tied to that submission. Rework carries the preceding feedback. Acceptance checks the frozen evidence.
+- On macOS, reserve a specific iOS simulator across cooperating queues, record the host sample and verify its return. A separate hosted smoke test exercises real Xcode.
+- Keep local notes, use the included coordination Skill, install the POSIX command under a chosen prefix, or run the portable manual event queue from source.
+- Reproduce a fictional two-project example and the paired coordination-cost simulation. [Usage](docs/pilot.md) · [Evaluation](docs/evaluation.md) · [Support matrix](docs/compatibility.md)
