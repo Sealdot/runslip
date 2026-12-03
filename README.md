@@ -6,13 +6,23 @@ A local queue for AI coding projects that share one machine. Track who holds a r
 
 ## 三分钟体验
 
-在本目录使用 Python 3.9 或更高版本运行虚构的两项目示例。
+在本目录使用 Python 3.9 或更高版本运行虚构的两项目示例。演示在内存中运行，无需账号、API Key 或额外依赖。
 
 ```sh
 python3 runqueue.py demo
 ```
 
-观察 `give-1`、`review-1` 和 `review-2` 三行。设备归还后队首仍是 atlas。审阅者要求补证，另一位实现者随后接手。直到新版获得签收，birch 才成为队首。示例在内存中运行，所有候选与回执均为示例数据。
+输出中有三个时点值得看。
+
+```text
+give-1       release  atlas  working   head=atlas resources=-
+review-1     review   atlas  changes   head=atlas resources=-
+review-2     review   atlas  accepted  head=birch resources=-
+```
+
+设备还了，队首仍是 atlas。审阅者要求补证，另一位实现者接手。直到新版获得签收，birch 才成为队首。这个流程适合共用开发机、构建环境或少量设备的个人与小团队。
+
+**当前是本地预览。** 已在 macOS 验证严格串行、资源登记、人工审阅回执和断点接手，8 项回归测试通过。下一步验证一台真实设备和一个 Codex CLI 执行适配器。跨系统与其他 AI 工具按能力逐项标注。[产品与架构规划](docs/product-plan.md) · [兼容范围](docs/compatibility.md) · [评测方法与公开数据](docs/evaluation.md)
 
 ## 日常使用
 
@@ -51,7 +61,7 @@ macOS 可以单独运行技能中的只读采样脚本查看内存压力、换�
 ## 把一次使用经验变成下一版规则
 
 1. 在本机用 `note` 记下项目、触发条件、采取的动作和结果。`status` 查看当前进度，`history` 回看当时的候选和审阅记录。运行库和 `evidence/` 在 Git 忽略清单中。
-2. 判断这条经验适用于哪类项目。保留个体偏好在本机，把值得共享的案例改写为虚构的最小事件序列。外部使用者可以通过仓库的使用反馈模板描述相同场景。
+2. 判断这条经验适用于哪类项目。保留个体偏好在本机，把值得共享的案例改写为虚构的最小事件序列。欢迎贡献可复现的失败顺序、设备交接案例或工具适配记录。[使用反馈模板](.github/ISSUE_TEMPLATE/workflow-case.yml)
 3. 用同一条变更更新规则、回归用例和版本记录。例如，要求补证后，上一份提交的通过意见即使迟到也不能签收新版。对应行为已经有独立测试。公开的试点进展记录在路线图里。[回归用例](tests/test_runqueue.py) · [项目进展](ROADMAP.md) · [版本记录](CHANGELOG.md)
 
 ```sh
