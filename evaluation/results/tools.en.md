@@ -14,6 +14,8 @@ On 4 December 2026 a macOS host performed metadata reads against its installed C
 
 The installed CLI exposes noninteractive execution and resumption by session ID. The external cloud API is a separate path with its own account, org permissions and billing. The current RunSlip managed receiver admits the local fixture and a manual review packet. This candidate leaves native Devin execution planned. [CLI commands](https://docs.devin.ai/cli/reference/commands) · [Devin API](https://docs.devin.ai/api-reference/overview)
 
+On the first PR head, GitHub's automatic Devin Review status explicitly reported that full review was skipped because its trial had expired and no credits remained. That observation covers the PR review integration. The local CLI's task allowance and a designated GPT decision both remain unverified. [Commit status](https://api.github.com/repos/Sealdot/runslip/commits/31101123ebf8fffa5061e07e36d01d51f22862e4/status)
+
 For a separately authorized trial, agree on the specific workspace, candidate files, egress, account, cost cap and trust settings. Hand over only after the former executor’s final state and resources are reconciled. Bind the chosen variant and attempt to one durable request ID. Record the provider session, observe its terminal receipt, repeat the same request and verify one execution. Exercise interruption and return, compare the frozen bytes, then send the original acceptance criteria to a separate reviewer. A logged-in account or a model label alone supplies none of those receipts.
 
 ## Reproduce the observations

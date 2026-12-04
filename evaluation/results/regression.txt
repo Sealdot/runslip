@@ -1,6 +1,6 @@
 RunSlip local regression record
 Review base 479030d2716d1dbffb7042edc806b970de9d9bdd
-Tested CLI commit e728f8246a5e653c02e479d27af53b05885fa8e4
+Tested CLI commit 1c5a275f8fac3f8495967fed18c06eeacb18da0e
 macOS arm64 / Python 3.9.6 / 2026-12-04 UTC
 Historical reference dddaa439efa7b04ad6a5fdd47ce3c6d4bdf4bfe9 (v0.1.1)
 
@@ -110,6 +110,6 @@ test_timeout_of_shutdown_command_can_be_resolved_by_observation (test_sim_resour
 test_unconfirmed_return_reports_both_readiness_and_return_failure (test_sim_resource.SimTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 94 tests in 33.751s
+Ran 94 tests in 33.741s
 
 OK

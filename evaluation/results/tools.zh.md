@@ -14,6 +14,8 @@
 
 已安装 CLI 可非交互执行，也能按会话号续接。云端 API 的账户、组织权限和计费口径须另行核实。当前 RunSlip 受管执行只开放本地夹具和人工审阅包，Devin 原生派单列为计划接入。[CLI 官方参考](https://docs.devin.ai/cli/reference/commands) · [云 API](https://docs.devin.ai/api-reference/overview)
 
+首个 PR 候选的 GitHub 自动状态显示，Devin Review 因其试用结束且无可用积分而跳过了完整审阅。这项观察只覆盖 PR 审阅服务。本地 CLI 的任务额度和指定 GPT 的独立结论仍待核验。[该提交的状态原文](https://api.github.com/repos/Sealdot/runslip/commits/31101123ebf8fffa5061e07e36d01d51f22862e4/status)
+
 获得专项授权后，先约定具体工作区、候选文件、数据目的地、账户、费用上限和信任设置。核清旧执行者终态及资源后再交接，将选定变体和本次尝试绑定同一持久请求号。记录真实外部号与终态回执，重放同一请求确认只有一次执行。演练中断与归还，对照冻结字节，再将原验收项交由独立审阅者签收。登录状态与目录标签只能证明对应元数据可读。
 
 ## 复现
