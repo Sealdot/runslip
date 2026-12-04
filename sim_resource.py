@@ -246,6 +246,9 @@ def _finish(db, registry, row, udid, evidence, outcome):
 
 
 def _operate(db, args, reconcile):
+    from managed_routes import enrolled
+    if enrolled(db):
+        raise ValueError("Physical device actions are outside this managed offline route.")
     udid = _device_id(args.udid)
     if not args.request.strip():
         raise ValueError("Supply a nonempty --request identifier.")

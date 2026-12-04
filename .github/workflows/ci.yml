@@ -26,10 +26,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read the fixed v0.1.1 client for compatibility tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dddaa439efa7b04ad6a5fdd47ce3c6d4bdf4bfe9
+          path: .compat-baseline
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: Replay the fictional queue from source
         run: python -S runqueue.py demo
       - name: Test the core, simulated adapters and installation
+        env:
+          RUNSLIP_V1_REFERENCE: ${{ github.workspace }}/.compat-baseline
         run: python -S -m unittest discover -s tests -v

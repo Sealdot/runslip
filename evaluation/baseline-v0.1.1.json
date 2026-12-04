@@ -1,0 +1,26 @@
+{
+  "baseline": "dddaa439efa7b04ad6a5fdd47ce3c6d4bdf4bfe9",
+  "queue_fixture_sha256_lf": "53bdc438a18b28bc6d4fb094c140e605697cc99de1b3440028c193620b802b21",
+  "seed": 42,
+  "batches": 5,
+  "evidence": "paired simulation, human minutes per batch",
+  "mean_minutes_per_batch": {
+    "standard": [
+      75.4,
+      61.3
+    ],
+    "busy": [
+      186.43,
+      131.77
+    ],
+    "small": [
+      16.73,
+      17.07
+    ],
+    "slow-entry": [
+      75.4,
+      106.21
+    ]
+  },
+  "real_pilot": null
+}

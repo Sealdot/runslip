@@ -154,6 +154,7 @@ def queue_id(db, *, create=True):
 def append_events(db, batch, *, origin="manual"):
     """Append to the caller's write transaction, including managed-run checks."""
     from codex_dispatch import guard_event
+    import managed_routes
 
     require(db.in_transaction, "An active write transaction is required.")
     if isinstance(batch, dict):
@@ -173,7 +174,10 @@ def append_events(db, batch, *, origin="manual"):
             require(origin == "simulator", "This event ID is reserved for observed simulator operations.")
         if kind in ("acquire", "release") and event["resource"].casefold().startswith("ios-simulator:"):
             require(origin == "simulator", "Use sim-check or sim-reconcile for a managed iOS simulator.")
-        if kind in ("start", "handoff", "interrupt", "submit", "review"):
+        governed = managed_routes.enrolled(db)
+        if governed:
+            managed_routes.guard_event(db, event, origin, state)
+        elif kind in ("start", "handoff", "interrupt", "submit", "review"):
             has_plans = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pilot_projects'").fetchone()
             if has_plans and db.execute("SELECT 1 FROM pilot_projects WHERE name=?", (event["project"],)).fetchone():
                 allowed = {"start": ("manifest_dispatch",), "handoff": (), "submit": ("manifest_evidence",),
@@ -186,7 +190,10 @@ def append_events(db, batch, *, origin="manual"):
                     verify_submission(db, event["project"], state.projects[event["project"]]["submission"])
         guard_event(db, event, origin=origin)
         state.advance(event)
-        db.execute("INSERT INTO events (id, payload) VALUES (?, ?)", (event["id"], payload))
+        if governed:
+            managed_routes.insert_event(db, event["id"], payload)
+        else:
+            db.execute("INSERT INTO events (id, payload) VALUES (?, ?)", (event["id"], payload))
         added += 1
     return added, state
 
@@ -213,6 +220,9 @@ def main():
     import review_packet
     import sim_resource
     import pilot_loop
+    import capabilities
+    import route_policy
+    import managed_routes
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--db", default=".runqueue/state.sqlite3", help="shared local queue file")
     commands = cli.add_subparsers(dest="action", required=True)
@@ -226,10 +236,13 @@ def main():
     note = commands.add_parser("note", help="append a private observation or progress note")
     note.add_argument("project")
     note.add_argument("text")
-    for module in (codex_dispatch, review_packet, sim_resource, pilot_loop):
+    for module in (codex_dispatch, review_packet, sim_resource, pilot_loop, capabilities, route_policy, managed_routes):
         module.add_commands(commands)
     args = cli.parse_args()
     try:
+        if hasattr(args, "offline_handler"):
+            print_json(args.offline_handler(args))
+            return 0
         with closing(connect(":memory:" if args.action == "demo" else args.db)) as db:
             if hasattr(args, "pilot_handler"):
                 print_json(args.pilot_handler(db, args))
@@ -261,4 +274,5 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.dont_write_bytecode = True
     sys.exit(main())

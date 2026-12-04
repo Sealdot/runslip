@@ -1,0 +1,649 @@
+{
+  "schema": "runslip.inventory.v1",
+  "snapshot_id": "fictional-cap-01",
+  "endpoints": [
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "fixture-worker",
+      "host_scope": "fictional-host",
+      "adapter_version": "fixture-1",
+      "account_scope": "acct-fixture",
+      "mode": "fixture",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "version": {
+          "value": "fixture-1",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "signed_in": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "billing": {
+          "value": "local",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "quota": {
+          "value": {
+            "unit": "percent",
+            "remaining": 75,
+            "window_seconds": 18000,
+            "reset_at": null
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "models": {
+          "value": {
+            "fictional-code": [
+              "low",
+              "medium"
+            ]
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "actions": {
+          "value": [
+            "inspect",
+            "test"
+          ],
+          "source": "fixture",
+          "state": "verified"
+        },
+        "headless": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "local_only": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "model_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "effort_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "destination": {
+          "value": "local",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "run_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resource_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_minor": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "wait_seconds": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_currency": {
+          "value": "USD",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "workspace_write": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "observe": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resume": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cancel": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        }
+      }
+    },
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "manual-packet",
+      "host_scope": "fictional-host",
+      "adapter_version": "fixture-1",
+      "account_scope": "review-scope",
+      "mode": "manual",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "version": {
+          "value": "fixture-1",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "signed_in": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "billing": {
+          "value": "local",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "quota": {
+          "value": {
+            "unit": "percent",
+            "remaining": 75,
+            "window_seconds": 18000,
+            "reset_at": null
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "models": {
+          "value": {},
+          "source": "fixture",
+          "state": "verified"
+        },
+        "actions": {
+          "value": [
+            "audit"
+          ],
+          "source": "fixture",
+          "state": "verified"
+        },
+        "headless": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "local_only": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "model_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "effort_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "destination": {
+          "value": "local",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "run_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resource_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_minor": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "wait_seconds": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_currency": {
+          "value": "USD",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "workspace_write": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "observe": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resume": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cancel": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        }
+      }
+    },
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "local-script",
+      "host_scope": "fictional-host",
+      "adapter_version": "fixture-1",
+      "account_scope": "script-scope",
+      "mode": "script",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "version": {
+          "value": "fixture-1",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "signed_in": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "billing": {
+          "value": "local",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "quota": {
+          "value": {
+            "unit": "percent",
+            "remaining": 75,
+            "window_seconds": 18000,
+            "reset_at": null
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "models": {
+          "value": {},
+          "source": "fixture",
+          "state": "verified"
+        },
+        "actions": {
+          "value": [
+            "inspect",
+            "test"
+          ],
+          "source": "fixture",
+          "state": "verified"
+        },
+        "headless": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "local_only": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "model_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "effort_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "destination": {
+          "value": "local",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "run_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resource_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_minor": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "wait_seconds": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_currency": {
+          "value": "USD",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "workspace_write": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "observe": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resume": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cancel": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        }
+      }
+    },
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "example-cli",
+      "host_scope": "fictional-host",
+      "adapter_version": "fixture-1",
+      "account_scope": "subscription-scope",
+      "mode": "provider",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "version": {
+          "value": "fixture-1",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "signed_in": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "billing": {
+          "value": "subscription",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "quota": {
+          "value": {
+            "unit": "percent",
+            "remaining": 75,
+            "window_seconds": 18000,
+            "reset_at": null
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "models": {
+          "value": {
+            "fictional-code": [
+              "low",
+              "medium"
+            ]
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "actions": {
+          "value": [
+            "inspect",
+            "implement",
+            "test",
+            "plan"
+          ],
+          "source": "fixture",
+          "state": "verified"
+        },
+        "headless": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "local_only": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "model_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "effort_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "destination": {
+          "value": "provider.example",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "run_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resource_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_minor": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "wait_seconds": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_currency": {
+          "value": "USD",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "workspace_write": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "observe": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resume": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cancel": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        }
+      }
+    },
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "example-api",
+      "host_scope": "fictional-host",
+      "adapter_version": "fixture-1",
+      "account_scope": "api-scope",
+      "mode": "provider",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "version": {
+          "value": "fixture-1",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "signed_in": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "billing": {
+          "value": "api_metered",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "quota": {
+          "value": {
+            "unit": "percent",
+            "remaining": 75,
+            "window_seconds": 18000,
+            "reset_at": null
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "models": {
+          "value": {
+            "fictional-code": [
+              "low",
+              "medium"
+            ]
+          },
+          "source": "fixture",
+          "state": "verified"
+        },
+        "actions": {
+          "value": [
+            "inspect",
+            "implement",
+            "test",
+            "plan"
+          ],
+          "source": "fixture",
+          "state": "verified"
+        },
+        "headless": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "local_only": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "model_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "effort_pin": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "destination": {
+          "value": "api.example",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "run_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resource_owner": {
+          "value": "clear",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_minor": {
+          "value": 4,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "wait_seconds": {
+          "value": 0,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cost_currency": {
+          "value": "USD",
+          "source": "fixture",
+          "state": "verified"
+        },
+        "workspace_write": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "observe": {
+          "value": true,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "resume": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        },
+        "cancel": {
+          "value": false,
+          "source": "fixture",
+          "state": "verified"
+        }
+      }
+    }
+  ]
+}

@@ -66,22 +66,26 @@ def parse_plan(path):
 
 
 def register(db, projects):
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        return register_in_transaction(db, projects)
+
+
+def register_in_transaction(db, projects):
     events = [dict(id="plan:" + name, type="plan", project=name, goal=spec["goal"], reviewer=spec["reviewer"])
               for name, spec in projects.items()]
     payload = encoded(list(projects.values())).decode("utf-8")
-    with db:
-        db.execute("BEGIN IMMEDIATE")
-        db.execute("CREATE TABLE IF NOT EXISTS pilot_plan (slot INTEGER PRIMARY KEY CHECK(slot=1), spec TEXT NOT NULL)")
-        db.execute("CREATE TABLE IF NOT EXISTS pilot_projects (name TEXT PRIMARY KEY)")
-        db.execute("""CREATE TABLE IF NOT EXISTS pilot_grants (
-                   id TEXT PRIMARY KEY, project TEXT NOT NULL, reason TEXT NOT NULL)""")
-        row = db.execute("SELECT spec FROM pilot_plan WHERE slot=1").fetchone()
-        if row:
-            require(row[0] == payload, "This queue already has a different manifest. Resume its original plan.")
-        else:
-            append_events(db, events)
-            db.execute("INSERT INTO pilot_plan VALUES(1,?)", (payload,))
-        db.executemany("INSERT OR IGNORE INTO pilot_projects VALUES(?)", [(name,) for name in projects])
+    db.execute("CREATE TABLE IF NOT EXISTS pilot_plan (slot INTEGER PRIMARY KEY CHECK(slot=1), spec TEXT NOT NULL)")
+    db.execute("CREATE TABLE IF NOT EXISTS pilot_projects (name TEXT PRIMARY KEY)")
+    db.execute("""CREATE TABLE IF NOT EXISTS pilot_grants (
+               id TEXT PRIMARY KEY, project TEXT NOT NULL, reason TEXT NOT NULL)""")
+    row = db.execute("SELECT spec FROM pilot_plan WHERE slot=1").fetchone()
+    if row:
+        require(row[0] == payload, "This queue already has a different manifest. Resume its original plan.")
+    else:
+        append_events(db, events)
+        db.execute("INSERT INTO pilot_plan VALUES(1,?)", (payload,))
+    db.executemany("INSERT OR IGNORE INTO pilot_projects VALUES(?)", [(name,) for name in projects])
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -193,22 +197,26 @@ def evidence_header(spec, run, result, device):
                            final_message=result["result"], message_sha256=result["sha256"]), simulator=device)
 
 
+def check_frozen_files(root, expected_paths, files):
+    """Read the immutable objects and return the fingerprint of those exact bytes and paths."""
+    require(isinstance(files, list) and all(isinstance(item, dict) and set(item) == {"path", "bytes", "sha256"}
+            and isinstance(item["sha256"], str) and re.fullmatch("[a-f0-9]{64}", item["sha256"])
+            and type(item["bytes"]) is int for item in files), "Invalid frozen object list.")
+    require([entry["path"] for entry in files] == expected_paths, "Frozen file set differs from the plan.")
+    for item in files:
+        blob = root / "objects" / item["sha256"]
+        require(blob.is_file() and not blob.is_symlink() and blob.stat().st_size == item["bytes"]
+                and fingerprint(blob) == item["sha256"], "Frozen candidate changed or is missing.")
+    return "sha256:" + hashlib.sha256(encoded(files)).hexdigest()
+
+
 def check_evidence(root, path, spec, header):
     evidence = json.loads(path.read_bytes())
     require(isinstance(evidence, dict) and set(evidence) == set(header) | {"candidate", "files"}
             and all(evidence[key] == value for key, value in header.items()),
             "Evidence does not match this plan, verified run, environment or device receipt.")
-    files = evidence["files"]
-    require(isinstance(files, list) and all(isinstance(item, dict) and set(item) == {"path", "bytes", "sha256"}
-            and isinstance(item["sha256"], str) and re.fullmatch("[a-f0-9]{64}", item["sha256"])
-            and type(item["bytes"]) is int for item in files), "Invalid frozen object list.")
-    require([entry["path"] for entry in files] == spec["candidate_files"]
-            and evidence["candidate"] == "sha256:" + hashlib.sha256(encoded(files)).hexdigest(),
-            "Frozen file set or candidate fingerprint differs from the plan.")
-    for item in files:
-        blob = root / "objects" / item["sha256"]
-        require(blob.is_file() and not blob.is_symlink() and blob.stat().st_size == item["bytes"]
-                and fingerprint(blob) == item["sha256"], "Frozen candidate changed or is missing.")
+    candidate = check_frozen_files(root, spec["candidate_files"], evidence["files"])
+    require(evidence["candidate"] == candidate, "Frozen candidate fingerprint differs from the plan.")
     return evidence
 
 
@@ -314,6 +322,12 @@ def run_plan(db, args):
     projects = parse_plan(args.manifest)
     name = db.execute("PRAGMA database_list").fetchone()[2]
     require(name, "Use an on-disk database for a resumable plan.")
+    import managed_routes
+    if args.route or args.snapshot or managed_routes.enrolled(db):
+        require(args.route and args.snapshot, "A managed run requires --route and --snapshot.")
+        require(args.watch_seconds == 0 and not args.follow_reviews and not args.retry_blocked,
+                "Use an explicit managed step or route-reconcile.")
+        return managed_routes.run(db, projects, args)
     plan_key = register(db, projects)
     root = Path(name + ".artifacts") / queue_id(db)
     deadline = time.monotonic() + args.watch_seconds
@@ -343,6 +357,9 @@ def grant_attempt(db, args):
     require(args.reason.strip() and args.id.strip(), "A reason and stable request ID are required.")
     with db:
         db.execute("BEGIN IMMEDIATE")
+        import managed_routes
+        if managed_routes.enrolled(db):
+            return managed_routes.grant_attempt(db, args)
         row = db.execute("SELECT 1 FROM sqlite_master WHERE name='pilot_grants'").fetchone()
         require(row, "Register a manifest with run-plan first.")
         prior = db.execute("SELECT project,reason FROM pilot_grants WHERE id=?", (args.id,)).fetchone()
@@ -364,9 +381,13 @@ def add_commands(commands):
     grant.add_argument("project")
     grant.add_argument("--id", required=True, help="stable request identifier")
     grant.add_argument("--reason", required=True)
+    grant.add_argument("--by", help="operator authorizing a managed attempt")
+    grant.add_argument("--digest", help="live approved route digest for a managed attempt")
     grant.set_defaults(pilot_handler=grant_attempt)
     parser = commands.add_parser("run-plan", help="drive a FIFO project manifest and prepare independent reviews")
     parser.add_argument("manifest")
+    parser.add_argument("--route", help="approved offline route plan")
+    parser.add_argument("--snapshot", help="capability snapshot pinned by the approved route")
     parser.add_argument("--watch-seconds", type=int, default=0, help="bounded local wait, up to one day")
     parser.add_argument("--follow-reviews", action="store_true", help="also wait for imported decisions")
     parser.add_argument("--retry-blocked", action="store_true", help="start a fresh attempt after checking an interruption")
