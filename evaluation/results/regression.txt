@@ -1,0 +1,115 @@
+RunSlip local regression record
+Review base 479030d2716d1dbffb7042edc806b970de9d9bdd
+Tested CLI commit e728f8246a5e653c02e479d27af53b05885fa8e4
+macOS arm64 / Python 3.9.6 / 2026-12-04 UTC
+Historical reference dddaa439efa7b04ad6a5fdd47ce3c6d4bdf4bfe9 (v0.1.1)
+
+Command in each source checkout
+RUNSLIP_V1_REFERENCE=/path/to/v0.1.1 python3 -S -m unittest discover -s tests -v
+
+Review baseline
+----------------------------------------------------------------------
+Ran 89 tests in 33.435s
+
+OK
+
+Candidate
+test_queue_acceptance_contract (test_baseline.BaselineTests) ... ok
+test_seeded_simulation_including_reversals (test_baseline.BaselineTests) ... ok
+test_authoritative_and_declared_conflicts_preserve_both_sources (test_capabilities.CapabilityTests) ... ok
+test_frozen_route_cases_and_shadow_counts (test_capabilities.CapabilityTests) ... ok
+test_installation_does_not_infer_account_entitlements_or_model (test_capabilities.CapabilityTests) ... ok
+test_native_effort_mapping_and_allowlisted_soft_fallback (test_capabilities.CapabilityTests) ... ok
+test_remaining_budget_filters_candidates_before_ranking (test_capabilities.CapabilityTests) ... ok
+test_script_respects_foreground_permission_and_unknown_headless_capability (test_capabilities.CapabilityTests) ... ok
+test_self_review_and_dependency_cycle_are_rejected (test_capabilities.CapabilityTests) ... ok
+test_unknown_fields_unverified_sources_and_native_units (test_capabilities.CapabilityTests) ... ok
+test_unknown_schema_duplicates_invalid_canonical_values (test_capabilities.CapabilityTests) ... ok
+test_ambiguous_prelaunch_crash_does_not_redispatch (test_codex_dispatch.DispatchTests) ... ok
+test_checks_digest_before_submit (test_codex_dispatch.DispatchTests) ... ok
+test_coordinator_kill_reconciles_existing_child (test_codex_dispatch.DispatchTests) ... ok
+test_existing_unmanaged_start_cannot_be_adopted (test_codex_dispatch.DispatchTests) ... ok
+test_failure_recovery_new_attempt_preserves_failed_identity (test_codex_dispatch.DispatchTests) ... ok
+test_incomplete_zero_exit_needs_reconciliation (test_codex_dispatch.DispatchTests) ... ok
+test_manual_unknown_recovery_is_explicit_atomic_and_never_submits (test_codex_dispatch.DispatchTests) ... ok
+test_migrating_old_reservation_does_not_adopt_or_relaunch_it (test_codex_dispatch.DispatchTests) ... ok
+test_missing_executable_has_actionable_failed_receipt (test_codex_dispatch.DispatchTests) ... ok
+test_plan_ownership_survives_restart_and_is_part_of_request_identity (test_codex_dispatch.DispatchTests) ... ok
+test_racing_same_request_launches_once (test_codex_dispatch.DispatchTests) ... ok
+test_recovery_refuses_missing_or_replaced_owner_file (test_codex_dispatch.DispatchTests) ... ok
+test_success_evidence_identity_replay_and_separate_review (test_codex_dispatch.DispatchTests) ... ok
+test_timeout_kills_group_and_leaves_failed_evidence (test_codex_dispatch.DispatchTests) ... ok
+test_timeout_records_receipt_when_leader_exits_on_term (test_codex_dispatch.DispatchTests) ... ok
+test_worker_kill_leaves_child_lock_then_requires_receipt (test_codex_dispatch.DispatchTests) ... ok
+test_break_even_and_no_signed_milestones (test_coordination_model.CoordinationModelTests) ... ok
+test_cli_accepts_cost_overrides_and_rejects_invalid_output_inputs (test_coordination_model.CoordinationModelTests) ... ok
+test_manual_and_runslip_pay_for_the_same_attempts_including_unsigned_work (test_coordination_model.CoordinationModelTests) ... ok
+test_same_seed_and_tasks_can_reverse_result_with_entry_cost (test_coordination_model.CoordinationModelTests) ... ok
+test_concurrent_installers_preserve_winner_and_neighbors (test_install.DistributionTests) ... ok
+test_existing_command_or_bundle_is_preserved (test_install.DistributionTests) ... ok
+test_installed_command_after_moving_prefix (test_install.DistributionTests) ... ok
+test_late_launcher_conflict_rolls_back_only_new_payload (test_install.DistributionTests) ... ok
+test_linked_directories_and_dangling_names_are_preserved (test_install.DistributionTests) ... ok
+test_source_entry_from_outside_the_checkout (test_install.DistributionTests) ... ok
+test_action_path_account_snapshot_device_and_budget_boundaries (test_managed_routes.ManagedCLI) ... ok
+test_crash_after_external_acceptance_resumes_same_identity (test_managed_routes.ManagedCLI) ... ok
+test_enrollment_is_idempotent_and_rejects_unresolved_legacy_work (test_managed_routes.ManagedCLI) ... ok
+test_frozen_evidence_and_revocation_block_signoff (test_managed_routes.ManagedCLI) ... ok
+test_frozen_v011_binary_and_preexisting_ledger_packet (test_managed_routes.ManagedCLI) ... ok
+test_interrupted_enrollment_can_retry_with_existing_v1_queue_identity (test_managed_routes.ManagedCLI) ... ok
+test_managed_attempt_grant_is_explicit_revision_bound_and_single_use (test_managed_routes.ManagedCLI) ... ok
+test_missing_candidate_cannot_generate_a_success_receipt (test_managed_routes.ManagedCLI) ... ok
+test_missing_past_receipt_blocks_new_attempt_and_retirement (test_managed_routes.ManagedCLI) ... ok
+test_missing_receiver_holds_claim_until_authoritative_reconciliation (test_managed_routes.ManagedCLI) ... ok
+test_parallel_processes_accept_once_release_device_then_wait_for_current_reviewer (test_managed_routes.ManagedCLI) ... ok
+test_preview_and_doctor_never_open_db_network_process_or_file_for_writing (test_managed_routes.ManagedCLI) ... ok
+test_raw_events_bare_manifest_direct_dispatch_and_device_cannot_bypass_policy (test_managed_routes.ManagedCLI) ... ok
+test_retirement_and_recovery_preserve_history_and_legacy_readability (test_managed_routes.ManagedCLI) ... ok
+test_transient_disconnect_and_429_leave_a_single_pending_intent (test_managed_routes.ManagedCLI) ... ok
+test_unapproved_tampered_revoked_and_expired_requests_never_dispatch (test_managed_routes.ManagedCLI) ... ok
+test_frozen_candidate_tampering_blocks_signoff (test_pilot_loop.PilotLoopTests) ... ok
+test_grant_attempt_is_idempotent_and_allows_exactly_one_more_run (test_pilot_loop.PilotLoopTests) ... ok
+test_invalid_paths_and_manifest_changes_are_rejected (test_pilot_loop.PilotLoopTests) ... ok
+test_missing_candidate_requires_explicit_retry_and_does_not_submit (test_pilot_loop.PilotLoopTests) ... ok
+test_rejected_candidate_requires_fresh_review_before_b_dispatches (test_pilot_loop.PilotLoopTests) ... ok
+test_timeout_requires_explicit_recovery_before_resuming (test_pilot_loop.PilotLoopTests) ... ok
+test_draft_never_registers_or_executes_a_request (test_product_views.ProductViews) ... ok
+test_metadata_only_protocol_and_projection (test_product_views.ProductViews) ... ok
+test_preview_explains_rank_and_exclusions_without_changing_machine_result (test_product_views.ProductViews) ... ok
+test_readonly_export_on_old_and_managed_ledgers (test_product_views.ProductViews) ... ok
+test_snapshot_clock_and_offline_default (test_product_views.ProductViews) ... ok
+test_accepted_response_advances_once_and_conflicts_are_rejected (test_review_packet.ReviewPacketTests) ... ok
+test_exported_file_and_response_survive_reopening_the_ledger (test_review_packet.ReviewPacketTests) ... ok
+test_old_packet_cannot_sign_same_candidate_with_new_evidence (test_review_packet.ReviewPacketTests) ... ok
+test_returned_feedback_carries_forward_and_old_receipt_is_idempotent (test_review_packet.ReviewPacketTests) ... ok
+test_separate_queues_with_identical_submissions_cannot_share_packets (test_review_packet.ReviewPacketTests) ... ok
+test_template_excludes_notes_and_needs_a_completed_response (test_review_packet.ReviewPacketTests) ... ok
+test_unbound_or_incomplete_responses_are_rejected (test_review_packet.ReviewPacketTests) ... ok
+test_concurrent_starts_only_admit_one_attempt (test_runqueue.QueueTests) ... ok
+test_event_retries_survive_reopening (test_runqueue.QueueTests) ... ok
+test_handoff_and_submission_require_resource_return (test_runqueue.QueueTests) ... ok
+test_handoff_invalidates_old_attempt (test_runqueue.QueueTests) ... ok
+test_invalid_event_rolls_back_whole_batch (test_runqueue.QueueTests) ... ok
+test_new_evidence_on_same_candidate_requires_a_fresh_review (test_runqueue.QueueTests) ... ok
+test_return_does_not_advance_the_project (test_runqueue.QueueTests) ... ok
+test_review_is_bound_to_submission_candidate_and_reviewer (test_runqueue.QueueTests) ... ok
+test_boot_observes_initial_ready_and_powered_down (test_sim_resource.SimTests) ... ok
+test_crash_after_queue_return_recovers_without_repeating_boot (test_sim_resource.SimTests) ... ok
+test_foreign_boot_survives_and_blocks_other_database_until_reconciled (test_sim_resource.SimTests) ... ok
+test_host_lock_excludes_a_separate_process (test_sim_resource.SimTests) ... ok
+test_interrupted_boot_is_never_reissued_or_shut_down_by_a_retry (test_sim_resource.SimTests) ... ok
+test_inventory_claim_verify_return_and_retry (test_sim_resource.SimTests) ... ok
+test_missing_or_unavailable_device_retains_claim (test_sim_resource.SimTests) ... ok
+test_pressure_is_fail_closed_before_claim (test_sim_resource.SimTests) ... ok
+test_process_dies_after_claim_without_reporting_shutdown (test_sim_resource.SimTests) ... ok
+test_replacement_queue_at_same_path_does_not_inherit_receipts (test_sim_resource.SimTests) ... ok
+test_slow_cold_boot_and_timed_out_readiness_keep_distinct_outcomes (test_sim_resource.SimTests) ... ok
+test_stale_run_rejected_before_probing (test_sim_resource.SimTests) ... ok
+test_successful_shutdown_command_needs_a_real_shutdown_observation (test_sim_resource.SimTests) ... ok
+test_timeout_of_shutdown_command_can_be_resolved_by_observation (test_sim_resource.SimTests) ... ok
+test_unconfirmed_return_reports_both_readiness_and_return_failure (test_sim_resource.SimTests) ... ok
+
+----------------------------------------------------------------------
+Ran 94 tests in 33.751s
+
+OK

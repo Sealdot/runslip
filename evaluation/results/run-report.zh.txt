@@ -1,0 +1,26 @@
+RunSlip 本地运行报告
+2026-12-04T09:52:43+00:00
+当前队首  atlas
+atlas  待审
+  执行者／审阅者  fixture-implementer / gpt-fixture-review
+  送审号／候选  9cd99e12564ba2ae76d05f4227738e1e5054563756262b4c4ad0d15b851f7245-submit / sha256:fb103efdab0b6ca9f253215e8f8d8304f6b9af3413a4773340f054ceb3aa7850
+birch  排队
+  执行者／审阅者  — / gpt-fixture-review
+  等待队首  atlas
+  资源占用  无
+
+受管离线审批与回执
+atlas  待审  · 队首 atlas
+  审阅者  gpt-fixture-review
+  审批  生效 · r1 · fictional-operator · fixture-comparison
+  到期／摘要  2026-12-04T10:07:41Z / f82b05eded49c9f025db9eb6ad668b75404ec5068fab59d54d3be83a56f09fa1
+  资源占用  无
+  追加尝试  0
+  #1 inspect · fixture-implementer → fixture-worker [fixture] · acct-fixture · fictional-code / medium
+  派单号／回执  9cd99e12564ba2ae76d05f4227738e1e5054563756262b4c4ad0d15b851f7245 / bfc8ac67e6e66cf07dd509ea39dec7d0e1a2fcbc20ab5b6b358d2b666ad44a66
+birch  排队  · 队首 atlas
+  审阅者  gpt-fixture-review
+  审批  未批准
+  资源占用  无
+  追加尝试  0
+  账本事件数  6

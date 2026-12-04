@@ -37,6 +37,13 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Replay the fictional queue from source
         run: python -S runqueue.py demo
+      - name: Exercise both README quickstarts in clean directories
+        run: python -S evaluation/check_walkthrough.py
+      - name: Rebuild and verify the published charts and benchmark data
+        run: |
+          python -S tools/build_diagrams.py
+          python -S evaluation/build_report.py
+          git diff --exit-code -- docs/assets evaluation/results
       - name: Test the core, simulated adapters and installation
         env:
           RUNSLIP_V1_REFERENCE: ${{ github.workspace }}/.compat-baseline

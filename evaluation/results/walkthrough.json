@@ -1,0 +1,172 @@
+{
+  "observed_at": "2026-12-04T10:04:35+00:00",
+  "evidence": "automated clean-directory CLI replay",
+  "human_participants": 0,
+  "python": "3.9.6",
+  "runs": [
+    {
+      "language": "en",
+      "readme_sha256": "c37027435d691accdf8054cc8a543b81923278b2a0cf3df16b220393e57e89b8",
+      "process_seconds": 0.3493,
+      "commands": [
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "demo",
+            "--lang",
+            "en"
+          ],
+          "seconds": 0.0797,
+          "exit_code": 0,
+          "stdout": "atlas · queued · queued   head atlas   resources none\nbirch · queued · queued   head atlas   resources none\natlas · started · working   head atlas   resources none\natlas · claimed resource · working   head atlas   resources test-device\natlas · returned resource · working   head atlas   resources none\natlas · submitted · review   head atlas   resources none\natlas · review decision · changes   head atlas   resources none\natlas · started · working   head atlas   resources none\natlas · handed off · working   head atlas   resources none\natlas · claimed resource · working   head atlas   resources test-device\natlas · returned resource · working   head atlas   resources none\natlas · submitted · review   head atlas   resources none\natlas · review decision · accepted   head birch   resources none\nbirch · started · working   head birch   resources none\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "route-preview",
+            "examples/route-choices.json",
+            "--snapshot",
+            "examples/capabilities.json",
+            "--at",
+            "2026-12-04T03:00:10Z",
+            "--format",
+            "text"
+          ],
+          "seconds": 0.0716,
+          "exit_code": 0,
+          "stdout": "Route preview · atlas · READY\nOffline replay with fictional capability facts\ninspect  SELECT  fixture-implementer (implementer)\n  Depends on  none\n  Endpoint · account · model / effort  fixture-worker [fixture] · acct-fixture · fictional-code / medium\n  Reason  access checks passed, native effort available\n  First advantage over backup  endpoint priority\n  Alternates  example-cli [provider] · subscription-scope · fictional-code / medium\n  Excluded  example-api (data destination outside scope, billing or cost outside approval)\nreview  MANUAL  gpt-fixture-review (independent_reviewer)\n  Depends on  inspect\n  Endpoint · account · model / effort  manual-packet [manual] · review-scope · — / —\n  Reason  send the review packet\n  Alternates  none\n  Excluded  none\n  Budget (minor units)  0 / 0 USD · local, subscription\n  Requested resources  fixture-device\n  Approval  preview only\n  Plan digest  1dc78acab4782b84330c5a2ca54b9eca79ebb747543464d2406ca969f6387211\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "--db",
+            "practice.sqlite3",
+            "apply",
+            "examples/two-projects.json"
+          ],
+          "seconds": 0.0686,
+          "exit_code": 0,
+          "stdout": "{\n  \"added\": 14,\n  \"head\": \"birch\"\n}\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "--db",
+            "practice.sqlite3",
+            "status",
+            "--brief",
+            "--format",
+            "text"
+          ],
+          "seconds": 0.0646,
+          "exit_code": 0,
+          "stdout": "Queue head  birch\n  Phase / owner  working / codex\n  Queued  none\n  Accepted  atlas\n  Resource claims  none\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "--db",
+            "practice.sqlite3",
+            "run-report",
+            "--out",
+            "run-report.txt"
+          ],
+          "seconds": 0.0648,
+          "exit_code": 0,
+          "stdout": "run-report.txt\n"
+        }
+      ],
+      "exported_report": "RunSlip local run report\n2026-12-04T10:04:36+00:00\nQueue head  birch\natlas  accepted\n  Worker / reviewer  backup-worker / gpt-review\n  Submission / candidate  proof-2 / demo-v2\nbirch  working\n  Worker / reviewer  codex / gpt-review\n  Resource claims  none\n  Recorded events  14\n"
+    },
+    {
+      "language": "zh",
+      "readme_sha256": "9b730bde962261db4636fceec8ca7478fac0766ebb042825d7da9a305268b485",
+      "process_seconds": 0.3355,
+      "commands": [
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "demo",
+            "--lang",
+            "zh"
+          ],
+          "seconds": 0.0659,
+          "exit_code": 0,
+          "stdout": "atlas · 入队 · 排队   队首 atlas   资源 无\nbirch · 入队 · 排队   队首 atlas   资源 无\natlas · 开工 · 执行中   队首 atlas   资源 无\natlas · 占用资源 · 执行中   队首 atlas   资源 test-device\natlas · 归还资源 · 执行中   队首 atlas   资源 无\natlas · 提交候选 · 待审   队首 atlas   资源 无\natlas · 审阅决定 · 要求修改   队首 atlas   资源 无\natlas · 开工 · 执行中   队首 atlas   资源 无\natlas · 交接 · 执行中   队首 atlas   资源 无\natlas · 占用资源 · 执行中   队首 atlas   资源 test-device\natlas · 归还资源 · 执行中   队首 atlas   资源 无\natlas · 提交候选 · 待审   队首 atlas   资源 无\natlas · 审阅决定 · 已签收   队首 birch   资源 无\nbirch · 开工 · 执行中   队首 birch   资源 无\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "route-preview",
+            "examples/route-choices.json",
+            "--snapshot",
+            "examples/capabilities.json",
+            "--at",
+            "2026-12-04T03:00:10Z",
+            "--format",
+            "text",
+            "--lang",
+            "zh"
+          ],
+          "seconds": 0.0679,
+          "exit_code": 0,
+          "stdout": "路由预览 · atlas · 可选路\n离线回放，使用虚构的能力数据\ninspect  已选择  fixture-implementer (implementer)\n  依赖  无\n  执行端 · 账户 · 模型／推理档  fixture-worker [fixture] · acct-fixture · fictional-code / medium\n  理由  通过访问核验, 原生档位可用\n  优先于备用端的理由  端点优先级\n  备用执行端  example-cli [provider] · subscription-scope · fictional-code / medium\n  排除原因  example-api (数据目的地超出范围, 计费方式或成本未经批准)\nreview  人工交接  gpt-fixture-review (independent_reviewer)\n  依赖  inspect\n  执行端 · 账户 · 模型／推理档  manual-packet [manual] · review-scope · — / —\n  理由  人工传递审阅包\n  备用执行端  无\n  排除原因  无\n  预算（最小货币单位）  0 / 0 USD · local, subscription\n  申请资源  fixture-device\n  审批  仅预览\n  计划摘要  1dc78acab4782b84330c5a2ca54b9eca79ebb747543464d2406ca969f6387211\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "--db",
+            "practice.sqlite3",
+            "apply",
+            "examples/two-projects.json"
+          ],
+          "seconds": 0.0696,
+          "exit_code": 0,
+          "stdout": "{\n  \"added\": 14,\n  \"head\": \"birch\"\n}\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "--db",
+            "practice.sqlite3",
+            "status",
+            "--brief",
+            "--format",
+            "text",
+            "--lang",
+            "zh"
+          ],
+          "seconds": 0.0657,
+          "exit_code": 0,
+          "stdout": "当前队首  birch\n  阶段／责任人  执行中 / codex\n  排队中  无\n  已签收  atlas\n  资源占用  无\n"
+        },
+        {
+          "command": [
+            "python3",
+            "runqueue.py",
+            "--db",
+            "practice.sqlite3",
+            "run-report",
+            "--lang",
+            "zh",
+            "--out",
+            "run-report.txt"
+          ],
+          "seconds": 0.0664,
+          "exit_code": 0,
+          "stdout": "run-report.txt\n"
+        }
+      ],
+      "exported_report": "RunSlip 本地运行报告\n2026-12-04T10:04:36+00:00\n当前队首  birch\natlas  已签收\n  执行者／审阅者  backup-worker / gpt-review\n  送审号／候选  proof-2 / demo-v2\nbirch  执行中\n  执行者／审阅者  codex / gpt-review\n  资源占用  无\n  账本事件数  14\n"
+    }
+  ]
+}

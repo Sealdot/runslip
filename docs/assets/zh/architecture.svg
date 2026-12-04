@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="336" viewBox="0 0 900 336" role="img" aria-labelledby="title desc" lang="zh">
+<title id="title">共用一台开发机的项目，共用一本队列账本</title><desc id="desc">计划进入本机账本，执行者交回候选，由指定审阅者决定何时切换队首。</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 8 5 1 9" fill="none" stroke="#37776e" stroke-width="1.8"/></marker></defs>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}</style>
+<rect width="900" height="336" rx="18" fill="#f3f6f2"/>
+<text x="30" y="43" font-size="27" fill="#142f2d" font-weight="700">共用一台开发机的项目，共用一本队列账本</text>
+<rect x="30" y="82" width="202" height="90" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="110" font-size="18" fill="#163a35" font-weight="680">负责人和规划 GPT</text>
+<text x="46" y="135" font-size="15" fill="#415c58" font-weight="450">目标与权限边界</text>
+<text x="46" y="156" font-size="15" fill="#415c58" font-weight="450">指定独立审阅者</text>
+<rect x="30" y="194" width="202" height="90" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="222" font-size="18" fill="#163a35" font-weight="680">独立审阅者</text>
+<text x="46" y="247" font-size="15" fill="#415c58" font-weight="450">检查冻结文件</text>
+<text x="46" y="268" font-size="15" fill="#415c58" font-weight="450">回传签收或退回决定</text>
+<rect x="287" y="107" width="264" height="132" rx="11" fill="#164c46" stroke="#bed3ca"/>
+<text x="303" y="135" font-size="18" fill="#ffffff" font-weight="680">RunSlip</text>
+<text x="303" y="160" font-size="15" fill="#d0eee5" font-weight="450">CLI → SQLite 事件账本</text>
+<text x="303" y="181" font-size="15" fill="#d0eee5" font-weight="450">队列顺序 · 资源占用 · 审批</text>
+<text x="303" y="202" font-size="15" fill="#d0eee5" font-weight="450">冻结文件与回执编号</text>
+<rect x="608" y="65" width="262" height="65" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="624" y="93" font-size="18" fill="#163a35" font-weight="680">Codex CLI  ·  真实执行</text>
+<text x="624" y="118" font-size="15" fill="#415c58" font-weight="450">v1 清单 → 外部运行编号</text>
+<rect x="608" y="145" width="262" height="65" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="624" y="173" font-size="18" fill="#163a35" font-weight="680">虚构执行端  ·  离线</text>
+<text x="624" y="198" font-size="15" fill="#415c58" font-weight="450">受管路由 → 本机检查回执</text>
+<rect x="608" y="225" width="262" height="65" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="624" y="253" font-size="18" fill="#163a35" font-weight="680">共享 iOS 模拟器</text>
+<text x="624" y="278" font-size="15" fill="#415c58" font-weight="450">主机设备锁与实际归还观察</text>
+<path d="M232 124H257V145H284" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M287 201H249V218H235" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M232 253H267V222H284" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M551 177H577V97H605" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M577 177H605" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M577 177V257H605" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="30" y="318" font-size="16" fill="#205e54" font-weight="450">指定审阅者签收本次冻结候选，下一项目才可开工。</text>
+</svg>

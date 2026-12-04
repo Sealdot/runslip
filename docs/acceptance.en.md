@@ -1,0 +1,15 @@
+# Product decision and independent review brief
+
+**Candidate for the designated GPT.** Use the full Git commit at the head of the review branch as the candidate ID. The independent decision and source reference are pending.
+
+A developer with two projects and one shared device should be able to see who owns the machine, which candidate is awaiting review and what allows the next project to start. The first screen shows the architecture, the first command demonstrates the answer, and the route preview explains a decision offline. English is the default entry and Chinese has its own page and assets.
+
+| Decision to review | Evidence for the reviewer |
+|---|---|
+| Can a new user distinguish returning the device, submitting evidence and accepting a project? | Follow Atlas and Birch in the [English homepage](../README.md) or [Chinese homepage](../README.zh-CN.md). Compare the native recording with the source command. |
+| Can another agent identify action, owner, dependencies, cost boundary, backup and exclusions? | Inspect the machine manifest, replay the fixed preview, then try an expired clock. [Capability manifest](../runslip-capabilities.json) · [Real CLI comparisons](../evaluation/results/cli.en.md) |
+| Is the local report a faithful read of the same queue? | Compare the reported head, resources and approval against the existing JSON commands and try to export over an existing file. [Captured report](../evaluation/results/run-report.en.txt) |
+| Are provider calls, simulated outcomes and human evidence attributed correctly? | Check the route labels and duplicate inputs, native metadata sources, historical receipts and human sample count. [Evaluation](../evaluation/results/report.en.md) · [Tool facts](../evaluation/results/tools.en.md) |
+| Can the v0.1.1 client still interoperate and can an old receipt advance the wrong project? | Review the cross-version tests, receiver replay and frozen-file verification. [Regression log](../evaluation/results/regression.txt) |
+
+Return one decision for that exact candidate, `accepted` or `changes`, plus the reviewer/source reference, evidence examined, agreed scope and any open items. The coordinator owns code review and evidence collation. New-user timings require independent participant observations. A CI result, metadata observation or simulated review has its own scope. [Participant protocol](../evaluation/results/walkthrough.en.md)

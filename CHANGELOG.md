@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · v0.2 product and evidence
+
+- Separate English and Chinese entry pages include localized architecture, flow, recovery and role diagrams, with actual PTY recordings of the offline example.
+- Add opt-in text views to four existing JSON commands, a read-only local report export, and an inert natural-language inspection draft. An explicit Codex metadata probe reports account, rate-limit and model observations.
+- Publish reproducible routing and paired-simulation charts, raw results, compatibility boundaries and first-use measurements. [Evidence report](evaluation/results/report.en.md)
+
 ## v0.2.0 candidate · offline routing and approval
 
 - Inspect allowlisted CLI installations or a sanitized capability inventory. Preview account, model, effort, permission and budget decisions without opening a ledger.

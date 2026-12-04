@@ -1,0 +1,36 @@
+{
+  "before": {
+    "description": "Local project queue for Codex CLI. Coordinate a shared iOS simulator on macOS, preview routes offline, and advance after independent review.",
+    "topics": [
+      "ai-agents",
+      "codex",
+      "developer-tools",
+      "local-first",
+      "python",
+      "workflow-orchestration",
+      "codex-cli",
+      "human-in-the-loop",
+      "ios-simulator",
+      "task-queue"
+    ]
+  },
+  "after": {
+    "description": "Local-first AI agent task queue for Codex CLI. Coordinate a shared iOS simulator, preview routes offline, recover interrupted work, and advance after independent review.",
+    "topics": [
+      "ai-agents",
+      "codex",
+      "developer-tools",
+      "local-first",
+      "python",
+      "workflow-orchestration",
+      "codex-cli",
+      "human-in-the-loop",
+      "ios-simulator",
+      "task-queue",
+      "agent-orchestration",
+      "independent-review",
+      "offline-first",
+      "resource-management"
+    ]
+  }
+}

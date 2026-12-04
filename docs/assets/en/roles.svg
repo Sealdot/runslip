@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="264" viewBox="0 0 900 264" role="img" aria-labelledby="title desc" lang="en">
+<title id="title">Who owns each decision?</title><desc id="desc">GPT defines acceptance, Codex coordinates, a permitted worker implements, and an independent GPT reviews.</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 8 5 1 9" fill="none" stroke="#37776e" stroke-width="1.8"/></marker></defs>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}</style>
+<rect width="900" height="264" rx="18" fill="#f3f6f2"/>
+<text x="30" y="43" font-size="27" fill="#142f2d" font-weight="700">Who owns each decision?</text>
+<rect x="30" y="68" width="192" height="126" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="96" font-size="18" fill="#163a35" font-weight="680">GPT</text>
+<text x="46" y="121" font-size="15" fill="#415c58" font-weight="450">Define the goal</text>
+<text x="46" y="142" font-size="15" fill="#415c58" font-weight="450">Set observable</text>
+<text x="46" y="163" font-size="15" fill="#415c58" font-weight="450">acceptance criteria</text>
+<rect x="248" y="68" width="192" height="126" rx="11" fill="#164c46" stroke="#bed3ca"/>
+<text x="264" y="96" font-size="18" fill="#ffffff" font-weight="680">Codex</text>
+<text x="264" y="121" font-size="15" fill="#d0eee5" font-weight="450">Split and route work</text>
+<text x="264" y="142" font-size="15" fill="#d0eee5" font-weight="450">Review code</text>
+<text x="264" y="163" font-size="15" fill="#d0eee5" font-weight="450">Collect evidence</text>
+<rect x="466" y="68" width="192" height="126" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="482" y="96" font-size="18" fill="#163a35" font-weight="680">Executor</text>
+<text x="482" y="121" font-size="15" fill="#415c58" font-weight="450">Implement and test</text>
+<text x="482" y="142" font-size="15" fill="#415c58" font-weight="450">Codex CLI today</text>
+<text x="482" y="163" font-size="15" fill="#415c58" font-weight="450">Devin planned</text>
+<rect x="684" y="68" width="186" height="126" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="700" y="96" font-size="18" fill="#163a35" font-weight="680">Reviewing GPT</text>
+<text x="700" y="121" font-size="15" fill="#415c58" font-weight="450">Read frozen files</text>
+<text x="700" y="142" font-size="15" fill="#415c58" font-weight="450">Return acceptance</text>
+<text x="700" y="163" font-size="15" fill="#415c58" font-weight="450">or request changes</text>
+<path d="M222 131h23" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M440 131h23" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M658 131h23" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="30" y="232" font-size="15" fill="#304946" font-weight="450">GPT handoffs use files. Use distinct owner IDs for planning and independent review in a managed plan.</text>
+</svg>

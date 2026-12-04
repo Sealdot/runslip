@@ -1,0 +1,88 @@
+{
+  "observed_utc": "2026-12-04T09:56:46+00:00",
+  "engine": "GitHub REST search/repositories",
+  "order": "best match",
+  "queries": [
+    {
+      "query": "runslip in:name",
+      "rank_in_top_ten": 1,
+      "top_ten": [
+        "Sealdot/runslip"
+      ],
+      "total": 1,
+      "incomplete": false
+    },
+    {
+      "query": "codex simulator queue in:name,description,readme",
+      "rank_in_top_ten": null,
+      "top_ten": [
+        "Dimillian/CodexMonitor",
+        "nightly-labs/openbot",
+        "RLinf/RPent",
+        "air-embodied-brain/Zetta-Embodiment",
+        "google/artemis",
+        "ruvnet/RuView",
+        "serhii-londar/open-source-mac-os-apps",
+        "workersio/breakscale",
+        "jaywcjlove/awesome-mac",
+        "ghost-in-the-droid/android-agent"
+      ],
+      "total": 4372,
+      "incomplete": false
+    },
+    {
+      "query": "codex independent review in:name,description",
+      "rank_in_top_ten": null,
+      "top_ten": [
+        "alexzh3/codex-orchestrator",
+        "kyy-logs/code-review-gate-skill",
+        "jackson-kanchanapally/day-trader-skill-codex",
+        "heranliu/AlphaResearchOS",
+        "gulucaptain/Best-Paper-Review-Skill",
+        "addsumtech/slides_maker",
+        "digilogd-cmd/ai-dev-director",
+        "Seann0824/deepseek-harness-for-codex",
+        "CodeAlive-AI/pragmatic-orchestration",
+        "dagoSte/squadra"
+      ],
+      "total": 492,
+      "incomplete": false
+    },
+    {
+      "query": "topic:workflow-orchestration topic:codex",
+      "rank_in_top_ten": null,
+      "top_ten": [
+        "catlog22/maestro-flow",
+        "keli-wen/cospan",
+        "zjp1997720/codex-model-routing-team",
+        "DocRoms/Kronn",
+        "apokamo/kaji",
+        "n-r-w/pi-agent-suite",
+        "libaie/onboard-code-projects",
+        "cuibuaa/flow-crew",
+        "Angel2518975237/agent-workflow-architect",
+        "mimshins/ork"
+      ],
+      "total": 60,
+      "incomplete": false
+    },
+    {
+      "query": "模拟器 签收 in:readme",
+      "rank_in_top_ten": null,
+      "top_ten": [
+        "5151561/Trackr",
+        "vmqpro/Vmq-pro",
+        "moulai/MaaAshEchoes",
+        "jangviktor-web/nihaixia-app",
+        "UniClipboard/Engine",
+        "slivens/Github-App",
+        "csnewerst/SFT-and-Preference-Alignment-for-Multi-Turn-E-Commerce-After-Sales-Customer-Service",
+        "NewWYoming/MAAAE",
+        "xycs255/courier-ios",
+        "woodisme/wcpay"
+      ],
+      "total": 299,
+      "incomplete": false
+    }
+  ]
+}
