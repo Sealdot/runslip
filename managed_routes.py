@@ -424,23 +424,27 @@ def reconcile(db, args):
 def status(args):
     path = Path(args.db).expanduser().resolve()
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
-        scope(db)
-        approval = current_approval(db, args.project)
-        state = replay(db)
-        require(args.project in state.projects, "Unknown managed project.")
-        bindings = []
-        for raw, receipt_hash, closed in db.execute(
-                "SELECT request,receipt_hash,closed FROM route_bindings WHERE project=? ORDER BY attempt", (args.project,)):
-            req = json.loads(raw)
-            bindings.append(dict(dispatch_id=req["dispatch_id"], step=req["step"], attempt=req["attempt"],
-                                 owner=req["owner"], selected=req["selected"], plan_digest=req["approval"],
-                                 receipt_hash=receipt_hash, closed=bool(closed)))
-        if approval:
-            approval.pop("body")
-            approval["effective"] = not approval["revoked"] and utc(approval["approved_at"]) <= now() < utc(approval["expires"])
-        return dict(queue_id=queue_id(db, create=False), head=state.head(), project=state.projects[args.project],
-                    resources=state.resources, approval=approval, bindings=bindings,
-                    attempt_grants=attempt_grants(db, args.project))
+        db.execute("BEGIN")
+        return project_status(db, args.project, replay(db), now())
+
+
+def project_status(db, project, state, instant):
+    scope(db)
+    require(project in state.projects, "Unknown managed project.")
+    approval = current_approval(db, project)
+    bindings = []
+    for raw, receipt_hash, closed in db.execute(
+            "SELECT request,receipt_hash,closed FROM route_bindings WHERE project=? ORDER BY attempt", (project,)):
+        req = json.loads(raw)
+        bindings.append(dict(dispatch_id=req["dispatch_id"], step=req["step"], attempt=req["attempt"],
+                             owner=req["owner"], selected=req["selected"], plan_digest=req["approval"],
+                             receipt_hash=receipt_hash, closed=bool(closed)))
+    if approval:
+        approval.pop("body")
+        approval["effective"] = not approval["revoked"] and utc(approval["approved_at"]) <= instant < utc(approval["expires"])
+    return dict(queue_id=queue_id(db, create=False), head=state.head(), project=state.projects[project],
+                resources=state.resources, approval=approval, bindings=bindings,
+                attempt_grants=attempt_grants(db, project))
 
 
 def retire(db, args):
@@ -462,7 +466,9 @@ def retire(db, args):
 
 
 def add_commands(commands):
+    from cli_views import display_options
     p = commands.add_parser("route-status", help="inspect approval and bindings using a read-only ledger connection")
+    display_options(p)
     p.add_argument("project")
     p.set_defaults(offline_handler=status)
     p = commands.add_parser("route-retire", help="explicitly return a reconciled managed ledger to v1")

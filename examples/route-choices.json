@@ -1,0 +1,78 @@
+{
+  "schema": "runslip.route-plan.v1",
+  "queue_id": "example-queue",
+  "project_id": "atlas",
+  "plan_id": "compare-fictional-endpoints",
+  "revision": 1,
+  "snapshot_id": "fictional-cap-01",
+  "snapshot_digest": "a7b9324cb9efdd3406200f1e21d59ff895b67da6c6437eeb819c600b73db4e6c",
+  "manifest_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+  "policy_rev": "offline-1",
+  "accounts": {
+    "fixture-worker": "acct-fixture",
+    "manual-packet": "review-scope",
+    "local-script": "script-scope",
+    "example-cli": "subscription-scope",
+    "example-api": "api-scope"
+  },
+  "steps": [
+    {
+      "id": "inspect",
+      "owner": "fixture-implementer",
+      "role": "implementer",
+      "action": "inspect",
+      "endpoints": {
+        "fixture-worker": 0,
+        "example-cli": 1,
+        "example-api": 2
+      },
+      "depends_on": [],
+      "model": "fictional-code",
+      "effort": "medium",
+      "hard_effort": true
+    },
+    {
+      "id": "review",
+      "owner": "gpt-fixture-review",
+      "role": "independent_reviewer",
+      "action": "audit",
+      "endpoints": {
+        "manual-packet": 0
+      },
+      "depends_on": [
+        "inspect"
+      ],
+      "model": null,
+      "effort": "none",
+      "hard_effort": false
+    }
+  ],
+  "boundary": {
+    "workspace": "atlas",
+    "read": [
+      "candidate.txt"
+    ],
+    "write": [],
+    "actions": [
+      "inspect",
+      "audit"
+    ],
+    "egress": [
+      "provider.example"
+    ],
+    "resources": [
+      "fixture-device"
+    ],
+    "local_only": false,
+    "foreground": false,
+    "ownership": "clear"
+  },
+  "budget": {
+    "kinds": [
+      "local",
+      "subscription"
+    ],
+    "cap_minor": 0,
+    "currency": "USD"
+  }
+}

@@ -163,6 +163,11 @@ def known(ep, field, now):
     return effective(ep, field, now)["value"]
 
 
+def has_fixture_facts(snapshot):
+    return any(obs["source"] == "fixture" for ep in snapshot["endpoints"]
+               for fact in ep["facts"].values() for obs in (fact, *fact.get("alternatives", [])))
+
+
 def discover(now):
     endpoints = []
     for name, binary in sorted(ENTRY_POINTS.items()):
@@ -178,13 +183,25 @@ def discover(now):
 
 def doctor(args):
     instant = datetime.now(timezone.utc)
+    if args.at:
+        require(args.snapshot, "--at requires an offline --snapshot.")
+        instant = utc(args.at)
     doc = inventory(read_json(args.snapshot)) if args.snapshot else discover(instant)
     observations = {ep["endpoint_id"]: {field: effective(ep, field, instant) for field in sorted(ep["facts"])}
                     for ep in doc["endpoints"]}
-    return dict(inventory=doc, snapshot_digest=digest(doc), effective=observations)
+    result = dict(inventory=doc, snapshot_digest=digest(doc), effective=observations)
+    if args.codex_metadata:
+        from codex_metadata import read_metadata
+        result["codex_metadata"] = read_metadata()
+    return result
 
 
 def add_commands(commands):
+    from cli_views import display_options
     parser = commands.add_parser("doctor", help="inspect allowlisted PATH entries or a supplied offline inventory")
-    parser.add_argument("--snapshot", help="validate a sanitized inventory without calling any endpoint")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--snapshot", help="validate a sanitized inventory without calling any endpoint")
+    source.add_argument("--codex-metadata", action="store_true", help="read account, limit and model metadata via Codex app-server")
+    parser.add_argument("--at", help="fixed UTC clock for an offline snapshot")
+    display_options(parser)
     parser.set_defaults(offline_handler=doctor)
