@@ -264,6 +264,8 @@ def dispatch(db, project, run_id, workspace, task, sandbox="read-only", timeout=
              *, plan_key=None):
     """Reserve once. Repeating a request only returns its reconciled status."""
     from runqueue import append_events
+    from managed_routes import enrolled
+    require(not enrolled(db), "Direct Codex dispatch is disabled on this managed ledger.")
     lock = _posix()
     require(isinstance(task, str) and task.strip(), "Provide a nonempty task.")
     require(plan_key is None or (isinstance(plan_key, str) and plan_key.strip()), "Invalid plan key.")

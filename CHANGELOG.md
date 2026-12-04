@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0 candidate · offline routing and approval
+
+- Inspect allowlisted CLI installations or a sanitized capability inventory. Preview account, model, effort, permission and budget decisions without opening a ledger.
+- Enroll an idle v1 manifest explicitly. Bind human approval to the plan, snapshot, queue and manifest. Exercise dispatch, recovery and independent review with an offline fixture receiver. Existing unmanaged v1 manifests, SQLite histories and review packets retain their entry points.
+- Add 24 routing cases and 10 fictional shadow tasks, queue and simulation fixtures, installed-command checks and cross-version interoperability with the frozen v0.1.1 client. [Operation and rollback](docs/managed-routes.md) · [Evaluation](docs/evaluation.md)
+- Hosted Intel/iOS 26.2 device observation remains open in [issue #1](https://github.com/Sealdot/runslip/issues/1). The 75.40 to 61.30 human minutes per batch result is a paired simulation. Human pilot and second-provider validation await separate approval.
+
 ## v0.1.1 · 2026-12-03
 
 - Allow seven minutes for a fresh iOS simulator to finish booting. Preserve its last reported status if readiness times out and require an observed return before releasing the claim.

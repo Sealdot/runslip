@@ -80,6 +80,14 @@ class DistributionTests(unittest.TestCase):
         (interpreters / "python3").symlink_to(sys.executable)
         self.env["PATH"] = os.pathsep.join(map(str, [moved / "bin", interpreters]))
         self.check_fictional_queue(["runslip"], bundle / "examples/two-projects.json")
+        args = ["runslip", "--db", self.work / "never-created" / "queue"]
+        snap = bundle / "examples/capabilities.json"
+        report = json.loads(self.call(*args, "route-preview", bundle / "examples/route-plan.json",
+                                      "--snapshot", snap, "--at", "2026-12-04T03:00:10Z").stdout)
+        self.assertEqual([step["decision"] for step in report["steps"]], ["select","manual"])
+        self.assertEqual(json.loads(self.call(*args,"doctor","--snapshot",snap).stdout)["snapshot_digest"],
+                         report["snapshot_digest"])
+        self.assertFalse((self.work / "never-created").exists())
 
     @POSIX
     def test_existing_command_or_bundle_is_preserved(self):

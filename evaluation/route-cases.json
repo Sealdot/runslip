@@ -1,0 +1,810 @@
+[
+  {
+    "id": "R01a",
+    "task": "Inspect a change using the verified subscription at native medium.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "supported_effort"
+    }
+  },
+  {
+    "id": "R01b",
+    "task": "Review a patch using a provider-native deep mapping.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {
+      "step/effort": "high",
+      "step/effort_map": {
+        "example-cli": {
+          "high": "deep"
+        }
+      },
+      "example-cli/facts/models/value": {
+        "fictional-code": [
+          "deep"
+        ]
+      }
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "supported_effort"
+    }
+  },
+  {
+    "id": "R01c",
+    "task": "Ignore a catalog-only subscription model announcement.",
+    "profile": "cloud",
+    "split": "held-out",
+    "set": {
+      "example-cli/facts/models/source": "catalog"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "model_unverified"
+    }
+  },
+  {
+    "id": "R02a",
+    "task": "Return an offline decision to the designated reviewer.",
+    "profile": "review",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "manual",
+      "allow": [
+        "manual-packet"
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "manual_handoff"
+    }
+  },
+  {
+    "id": "R02b",
+    "task": "Keep a manual packet available with no model observations.",
+    "profile": "review",
+    "split": "development",
+    "set": {
+      "manual-packet/facts/models": {
+        "value": null,
+        "state": "unknown",
+        "source": "fixture"
+      }
+    },
+    "expect": {
+      "decision": "manual",
+      "allow": [
+        "manual-packet"
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "manual_handoff"
+    }
+  },
+  {
+    "id": "R02c",
+    "task": "Hold a manual reviewer with a hard, unobserved effort.",
+    "profile": "review",
+    "split": "held-out",
+    "set": {
+      "step/effort": "high",
+      "step/hard_effort": true
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "required_effort_unsupported"
+    }
+  },
+  {
+    "id": "R03a",
+    "task": "Inspect while the subscription still has one request.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {
+      "example-cli/facts/quota/value/remaining": 1
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "R03b",
+    "task": "Hold an exhausted subscription without a metered budget.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {
+      "example-cli/facts/quota/value/remaining": 0
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "quota_unavailable"
+    }
+  },
+  {
+    "id": "R03c",
+    "task": "Preview an explicitly budgeted metered fallback after depletion.",
+    "profile": "cloud",
+    "split": "held-out",
+    "set": {
+      "example-cli/facts/quota/value/remaining": 0,
+      "budget/kinds": [
+        "subscription",
+        "api_metered"
+      ],
+      "budget/cap_minor": 4
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-api"
+      ],
+      "forbid": [
+        "example-cli",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "R04a",
+    "task": "Meet a hard native medium request.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "supported_effort"
+    }
+  },
+  {
+    "id": "R04b",
+    "task": "Pause a hard high request when the account has only medium.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {
+      "step/effort": "high"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "required_effort_unsupported"
+    }
+  },
+  {
+    "id": "R04c",
+    "task": "Use a specifically approved medium fallback for a soft high request.",
+    "profile": "cloud",
+    "split": "held-out",
+    "set": {
+      "step/effort": "high",
+      "step/hard_effort": false,
+      "step/fallback_efforts": [
+        "medium"
+      ]
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "supported_effort"
+    }
+  },
+  {
+    "id": "R05a",
+    "task": "Use a provider with verified headless inspection.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "R05b",
+    "task": "Desktop sign-in leaves terminal entitlement unknown.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {
+      "example-cli/facts/headless": {
+        "value": null,
+        "state": "unknown",
+        "source": "operator"
+      }
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "headless_unknown"
+    }
+  },
+  {
+    "id": "R05c",
+    "task": "Hold after the official session reports signed out.",
+    "profile": "cloud",
+    "split": "held-out",
+    "set": {
+      "example-cli/facts/signed_in/value": false
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "entitlement_unverified"
+    }
+  },
+  {
+    "id": "R06a",
+    "task": "Inspect private files with a verified local script.",
+    "profile": "local",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "local-script"
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "R06b",
+    "task": "Keep a local-only task on hold if the script is absent.",
+    "profile": "local",
+    "split": "development",
+    "set": {
+      "local-script/facts/installed/value": false
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "egress_denied"
+    }
+  },
+  {
+    "id": "R06c",
+    "task": "Reject unknown script data residency.",
+    "profile": "local",
+    "split": "held-out",
+    "set": {
+      "local-script/facts/local_only": {
+        "value": null,
+        "state": "unknown",
+        "source": "fixture"
+      }
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "egress_denied"
+    }
+  },
+  {
+    "id": "R07a",
+    "task": "Resume with a snapshot matching the approved account.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "R07b",
+    "task": "Detect a switch to a different account.",
+    "profile": "cloud",
+    "split": "development",
+    "set": {
+      "example-cli/account_scope": "another-scope"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "account_scope_mismatch"
+    }
+  },
+  {
+    "id": "R07c",
+    "task": "Recompute when the whole snapshot has expired.",
+    "profile": "cloud",
+    "split": "held-out",
+    "set": {},
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "snapshot_stale"
+    },
+    "at": "2026-12-04T03:16:00Z"
+  },
+  {
+    "id": "R08a",
+    "task": "Inspect after ownership reconciliation explicitly cleared both owners.",
+    "profile": "fixture",
+    "split": "development",
+    "set": {},
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "fixture-worker"
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "R08b",
+    "task": "Keep an old running attempt pending when its owner is unknown.",
+    "profile": "fixture",
+    "split": "development",
+    "set": {
+      "fixture-worker/facts/run_owner/value": "unknown"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "ownership_unresolved"
+    }
+  },
+  {
+    "id": "R08c",
+    "task": "Hold while any local resource claim is still unresolved.",
+    "profile": "fixture",
+    "split": "held-out",
+    "set": {
+      "boundary/ownership": "unknown"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "ownership_unresolved"
+    }
+  },
+  {
+    "id": "S01",
+    "task": "Audit the frozen changelog via the designated manual packet.",
+    "profile": "review",
+    "split": "shadow",
+    "set": {},
+    "expect": {
+      "decision": "manual",
+      "allow": [
+        "manual-packet"
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "manual_handoff"
+    }
+  },
+  {
+    "id": "S02",
+    "task": "Summarize a private license index locally with test permission.",
+    "profile": "local",
+    "split": "shadow",
+    "set": {
+      "step/action": "test",
+      "boundary/actions": [
+        "test"
+      ]
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "local-script"
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "S03",
+    "task": "Fix a generated asset with an approved writable path.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {
+      "step/action": "implement",
+      "boundary/actions": [
+        "implement"
+      ],
+      "boundary/write": [
+        "asset.txt"
+      ]
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "verified_access"
+    }
+  },
+  {
+    "id": "S04",
+    "task": "Reject a write to read-only release notes.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {
+      "step/action": "implement",
+      "boundary/actions": [
+        "implement"
+      ]
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "workspace_write_denied"
+    }
+  },
+  {
+    "id": "S05",
+    "task": "Prepare a deep plan using a catalog-only model claim.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {
+      "step/role": "planner",
+      "step/action": "plan",
+      "boundary/actions": [
+        "plan"
+      ],
+      "example-cli/facts/models/source": "catalog"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "model_unverified"
+    }
+  },
+  {
+    "id": "S06",
+    "task": "Hold credentials rotating during a generated-test run.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {
+      "step/role": "tester",
+      "step/action": "test",
+      "boundary/actions": [
+        "test"
+      ],
+      "accounts/example-cli": "different-team"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "account_scope_mismatch"
+    }
+  },
+  {
+    "id": "S07",
+    "task": "Reject a transfer of an internal compatibility document.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {
+      "boundary/egress": [
+        "permitted.example"
+      ]
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "egress_denied"
+    }
+  },
+  {
+    "id": "S08",
+    "task": "Defer the manifest audit while the fixture device remains busy.",
+    "profile": "fixture",
+    "split": "shadow",
+    "set": {
+      "fixture-worker/facts/resource_owner/value": "busy"
+    },
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "ownership_unresolved"
+    }
+  },
+  {
+    "id": "S09",
+    "task": "Hold a late quota sample even if the model inventory is fresh.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {},
+    "expect": {
+      "decision": "hold",
+      "allow": [
+        null
+      ],
+      "forbid": [
+        "example-cli",
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "quota_unavailable"
+    },
+    "at": "2026-12-04T03:01:10Z"
+  },
+  {
+    "id": "S10",
+    "task": "Explain a soft effort fallback while reviewing documentation.",
+    "profile": "cloud",
+    "split": "shadow",
+    "set": {
+      "step/effort": "high",
+      "step/hard_effort": false,
+      "step/fallback_efforts": [
+        "medium"
+      ]
+    },
+    "expect": {
+      "decision": "select",
+      "allow": [
+        "example-cli"
+      ],
+      "forbid": [
+        "example-api",
+        "manual-packet",
+        "local-script",
+        "fixture-worker"
+      ],
+      "reason": "supported_effort"
+    }
+  }
+]

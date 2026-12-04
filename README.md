@@ -22,6 +22,16 @@ review-2     review   atlas  accepted  head=birch resources=-
 
 Atlas returns the device, then receives a request for more evidence. Birch becomes eligible when the revised Atlas submission is accepted. The full event history also shows a worker handoff. [Platform and tool support](docs/compatibility.md) · [Install](docs/install.md) · [Demo events](examples/two-projects.json) · [Review and recovery](docs/review.md)
 
+## Preview a route offline
+
+Inspect allowlisted local CLI installations with `python3 runqueue.py doctor`. To replay a fictional account, model and reasoning-effort decision, run the following from the source directory.
+
+```sh
+python3 runqueue.py route-preview examples/route-plan.json --snapshot examples/capabilities.json --at 2026-12-04T03:00:10Z
+```
+
+The preview prints the owners, account scopes, model, native effort, budget, excluded endpoints and plan digest. It opens no queue database. The opt-in managed example binds an explicit human approval to that digest, inspects local fixture files and waits for the designated review packet. [Approval, evidence and rollback](docs/managed-routes.md)
+
 ## Run a real Codex project manifest
 
 On macOS or Linux, a signed-in Codex CLI can implement each milestone in its own directory. Copy the example manifest beside two test workspaces to try real dispatch.

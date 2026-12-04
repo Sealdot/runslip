@@ -54,7 +54,7 @@ runslip --db "$trial/queue.sqlite3" status
 
 | 材料 | 首版范围 |
 |---|---|
-| 安装内容 | 入口 `runqueue.py` 及同目录模块 `codex_dispatch.py`、`pilot_loop.py`、`review_packet.py`、`sim_resource.py`。完整清单见[安装器](../tools/install.py)。 |
+| 安装内容 | 入口 `runqueue.py` 及同目录模块 `codex_dispatch.py`、`pilot_loop.py`、`review_packet.py`、`sim_resource.py`。离线能力盘点、路由、模拟接收端与示例也随命令安装。完整清单见[安装器](../tools/install.py)。 |
 | 演示和技能 | 双项目事件供离线回放，另附手动试点用的计划模板、协调技能说明和 macOS 采样脚本。[虚构事件](../examples/two-projects.json) · [计划模板](../examples/demo-plan.json) · [技能](../skills/coordinate-project-runs/SKILL.md) |
 | 源码版随附材料 | 安装器、测试、CI、使用反馈模板、使用说明、路线图和版本记录。评测目录含协调成本模拟和手动联网探针，另有手动触发的模拟器验证工作流。[CI](../.github/workflows/ci.yml) · [成本模拟](simulation.md) · [评测说明](evaluation.md) · [手动设备验证](../.github/workflows/simulator.yml) |
 | 许可 | 项目采用 MIT，署名为 `2026 RunSlip contributors`，安装副本附带许可证原文。评测引用的数据集沿用各自的许可。[MIT 许可证](../LICENSE) |
