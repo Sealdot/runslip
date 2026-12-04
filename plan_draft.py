@@ -16,8 +16,9 @@ def draft(args):
     missing = [k for k, v in fields.items() if not v or isinstance(v, str) and not v.strip()]
     return dict(schema="runslip.plan-draft.v1", state="needs_input" if missing else "ready_for_review",
                 requirement=args.requirement, missing=missing, proposed_project=fields,
-                steps=[dict(action="inspect", owner=None, depends_on=[]),
-                       dict(action="audit", owner=args.reviewer, depends_on=["inspect"])],
+                steps=[dict(id="inspect", role="implementer", action="inspect", owner=None, depends_on=[]),
+                       dict(id="review", role="independent_reviewer", action="audit",
+                            owner=args.reviewer, depends_on=["inspect"])],
                 approved=False)
 
 

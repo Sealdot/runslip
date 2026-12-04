@@ -18,7 +18,10 @@ def project(method, result):
     if method == "account/read":
         account = result.get("account")
         if account is None:
-            return {"signed_in": False} if "account" in result else None
+            # A custom provider can work without OpenAI authentication.
+            if "account" in result and result.get("requiresOpenaiAuth") is True:
+                return {"signed_in": False}
+            return None
         kind, plan = account.get("type"), account.get("planType")
         if kind not in ("apiKey", "chatgpt", "amazonBedrock", "gcp"):
             return None

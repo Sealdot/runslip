@@ -162,7 +162,8 @@
       "manual-packet"
     ],
     "second_live_executor_verified": false,
-    "worker_can_accept": false,
+    "managed_worker_receipt_advances_head": false,
+    "review_identity": "verified by the local operator when importing a decision",
     "unknown_ownership": "hold and reconcile original run",
     "resource_release_advances_head": false
   },

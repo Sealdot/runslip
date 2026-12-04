@@ -76,6 +76,9 @@ class ProductViews(unittest.TestCase):
         complete = json.loads(self.call("plan-draft", goal, *fields, "--candidate", "a.txt").stdout)
         self.assertEqual(complete["state"], "ready_for_review")
         self.assertFalse(complete["approved"])
+        inspect, review = complete["steps"]
+        self.assertEqual(review["depends_on"], [inspect["id"]])
+        self.assertEqual(review["role"], "independent_reviewer")
         self.assertNotEqual(0, self.call("plan-draft", goal, *fields, "--candidate", "../a", check=False).returncode)
         self.assertEqual([], list(self.work.iterdir()))
 
@@ -110,5 +113,6 @@ for line in sys.stdin:
         self.assertEqual(observed["account/rateLimits/read"]["value"]["primary"]["remaining_percent"], 0)
         self.assertTrue(observed["model/list"]["value"]["more_pages"])
         self.assertEqual(observed["account/read"]["value"]["plan"], "plus")
+        self.assertIsNone(codex_metadata.project("account/read", {"account": None, "requiresOpenaiAuth": False}))
         absent = codex_metadata.read_metadata(binary=str(self.work / "missing"))
         self.assertTrue(all(row == {"state": "unknown"} for row in absent["methods"].values()))
