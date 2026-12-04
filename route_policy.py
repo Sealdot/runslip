@@ -70,7 +70,7 @@ def validate(plan):
     digest(plan)
 
 
-def evaluate_endpoint(ep, step, plan, now):
+def evaluate_endpoint(ep, step, plan, now, *, remaining_budget=None):
     name = ep["endpoint_id"]
     fact = lambda key: known(ep, key, now)
     mode = ep["mode"]
@@ -98,9 +98,15 @@ def evaluate_endpoint(ep, step, plan, now):
             (cost and fact("cost_currency") != budget["currency"]) or
             (billing == "api_metered" and not budget["cap_minor"])):
         reasons.append("budget_unapproved")
+    elif remaining_budget is not None and cost > remaining_budget:
+        reasons.append("plan_budget_exceeded")
     model, effort = None, None
     preference = 0
     if mode in ("script", "manual"):
+        if mode == "script" and not bound["foreground"]:
+            headless = fact("headless")
+            if headless is not True:
+                reasons.append("foreground_denied" if headless is False else "headless_unknown")
         if step["model"] is not None or step["hard_effort"] and step["effort"] != "none":
             reasons.append("required_effort_unsupported")
     else:
@@ -148,9 +154,12 @@ def preview(plan, snapshot, now):
     total = 0
     for step in plan["steps"]:
         eligible, excluded = [], {}
+        remaining = plan["budget"]["cap_minor"] - total
         for name in sorted(step["endpoints"]):
-            choice, why = (evaluate_endpoint(endpoints[name], step, plan, now) if name in endpoints
-                           else (None, ["endpoint_missing"]))
+            if name not in endpoints:
+                excluded[name] = ["endpoint_missing"]
+                continue
+            choice, why = evaluate_endpoint(endpoints[name], step, plan, now, remaining_budget=remaining)
             if why:
                 excluded[name] = why
             else:
@@ -161,8 +170,6 @@ def preview(plan, snapshot, now):
             reasons.append("dependency_on_hold")
         if not chosen:
             reasons.extend(sorted({code for codes in excluded.values() for code in codes}))
-        if chosen and total + chosen["cost_minor"] > plan["budget"]["cap_minor"]:
-            reasons.append("plan_budget_exceeded")
         if reasons:
             held.add(step["id"])
             decision, chosen = "hold", None

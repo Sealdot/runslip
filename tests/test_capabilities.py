@@ -91,6 +91,41 @@ class CapabilityTests(unittest.TestCase):
         step["fallback_efforts"]=["medium"]
         self.assertEqual(preview(self.plan,self.snapshot,NOW)["steps"][0]["selected"]["effort"],"medium")
 
+    def test_script_respects_foreground_permission_and_unknown_headless_capability(self):
+        self.plan["steps"][0].update(endpoints={"local-script": 0}, model=None, effort="none", hard_effort=False)
+        script = next(e for e in self.snapshot["endpoints"] if e["endpoint_id"] == "local-script")
+        for state, value, reason in (("verified", False, "foreground_denied"), ("unknown", None, "headless_unknown")):
+            with self.subTest(state=state):
+                script["facts"]["headless"].update(state=state, value=value)
+                self.plan["snapshot_digest"] = digest(self.snapshot)
+                step = preview(self.plan, self.snapshot, NOW)["steps"][0]
+                self.assertEqual(step["decision"], "hold")
+                self.assertIn(reason, step["excluded"]["local-script"])
+        self.plan["boundary"]["foreground"] = True
+        self.assertEqual(preview(self.plan, self.snapshot, NOW)["decision"], "ready")
+
+    def test_remaining_budget_filters_candidates_before_ranking(self):
+        self.plan["boundary"].update(local_only=False, egress=["api.example", "provider.example"],
+                                     actions=["inspect", "test", "audit"])
+        self.plan["budget"].update(kinds=["api_metered", "subscription", "local"], cap_minor=4)
+        first, review = self.plan["steps"]
+        first["endpoints"] = {"example-api": 0}
+        second = dict(first, id="verify", role="tester", action="test", depends_on=[first["id"]],
+                      endpoints={"example-api": 0, "example-cli": 1})
+        review["depends_on"] = [second["id"]]
+        self.plan["steps"] = [first, second, review]
+
+        result = preview(self.plan, self.snapshot, NOW)
+        self.assertEqual((result["decision"], result["cost_minor"]), ("ready", 4))
+        self.assertEqual(result["steps"][1]["selected"]["endpoint_id"], "example-cli")
+        self.assertEqual(result["steps"][1]["excluded"]["example-api"], ["plan_budget_exceeded"])
+
+        second["endpoints"] = {"example-api": 0}
+        result = preview(self.plan, self.snapshot, NOW)
+        self.assertEqual((result["decision"], result["cost_minor"]), ("hold", 4))
+        self.assertEqual(result["steps"][1]["reason_codes"], ["plan_budget_exceeded"])
+        self.assertIn("dependency_on_hold", result["steps"][2]["reason_codes"])
+
     def test_frozen_route_cases_and_shadow_counts(self):
         result = evaluate()
         self.assertEqual({k:v["total"] for k,v in result["groups"].items()},

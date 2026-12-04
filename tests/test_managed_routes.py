@@ -225,11 +225,63 @@ runpy.run_path(str(script),run_name='__main__')
         self.assertIn("fixture-device", self.status()["resources"])
 
     def test_crash_after_external_acceptance_resumes_same_identity(self):
+        candidate = self.work / "atlas" / "candidate.txt"
+        checked_hash = hashlib.sha256(candidate.read_bytes()).hexdigest()
         self.crash_after_accept()
+        candidate.write_text("later revision", encoding="utf-8")
         result = self.call(*self.run_args)
         self.assertEqual(result["state"], "awaiting_review")
+        context = result["packet"]["context"]
+        evidence = read(Path(context["evidence"].rsplit(" sha256:", 1)[0]))
+        self.assertEqual(evidence["files"][0]["sha256"], checked_hash)
+        self.assertEqual(evidence["fixture"]["candidate"], context["candidate"])
         self.assertEqual(self.count("receipts", self.receiver()), 1)
         self.assertEqual(self.count("route_bindings"), 1)
+
+    def test_missing_candidate_cannot_generate_a_success_receipt(self):
+        self.approve()
+        candidate = self.work / "atlas" / "candidate.txt"
+        candidate.unlink()
+        self.call(*self.run_args, expected=2)
+        self.assertEqual(self.count("receipts", self.receiver()), 0)
+        self.assertEqual(self.count("route_bindings"), 0)
+        self.assertFalse(self.status()["resources"])
+        candidate.write_bytes(b"now available")
+        packet = self.call(*self.run_args)["packet"]["context"]
+        evidence = read(Path(packet["evidence"].rsplit(" sha256:", 1)[0]))
+        with closing(sqlite3.connect(self.receiver())) as receiver:
+            receipt = json.loads(receiver.execute("SELECT body FROM receipts").fetchone()[0])
+        self.assertEqual(receipt, evidence["fixture"])
+        self.assertEqual(receipt["candidate"], packet["candidate"])
+        self.assertEqual(evidence["files"][0]["sha256"], hashlib.sha256(candidate.read_bytes()).hexdigest())
+
+    def test_managed_attempt_grant_is_explicit_revision_bound_and_single_use(self):
+        self.approve()
+        for _ in range(3):
+            packet = self.call(*self.run_args)["packet"]
+            self.call("review-import", "-", stdin=self.answer(packet, "changes"))
+        self.call(*self.run_args, expected=2)
+        fingerprint = digest(read(self.plan))
+        grant = ["grant-attempt", "atlas", "--reason", "collect requested evidence", "--id", "fourth"]
+        self.call(*grant, expected=2)
+        self.call(*grant, "--by", "other", "--digest", fingerprint, expected=2)
+        self.assertEqual(self.call(*grant, "--by", "fixture-operator", "--digest", fingerprint)["attempt"], 4)
+        revised = read(self.plan)
+        revised["revision"] += 1
+        save(self.plan, revised)
+        self.approve()
+        self.call(*self.run_args, expected=2)
+        grant[-1] = "fourth-revised"
+        grant.extend(["--by", "fixture-operator", "--digest", digest(revised)])
+        self.assertEqual(self.call(*grant)["added"], 1)
+        self.assertEqual(self.call(*grant)["added"], 0)
+        packet = self.call(*self.run_args)["packet"]
+        self.call("review-import", "-", stdin=self.answer(packet, "changes"))
+        self.assertEqual(self.call(*grant)["added"], 0)
+        self.call(*self.run_args, expected=2)
+        self.assertEqual(self.count("receipts", self.receiver()), 4)
+        grants = self.call("route-status", "atlas")["attempt_grants"]
+        self.assertEqual([g["attempt"] for g in grants], [4, 4])
 
     def test_missing_receiver_holds_claim_until_authoritative_reconciliation(self):
         self.crash_after_accept()

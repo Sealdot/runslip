@@ -18,6 +18,8 @@ python3 runqueue.py route-preview examples/route-plan.json --snapshot examples/c
 
 两个入口均可在没有账本的目录运行。`--at` 只用于重放预览，批准、派单和签收使用当前 UTC 时间。上述固定快照来自虚构端点。
 
+每一步先扣除前序已选步骤的费用，再对剩余预算内的获准端点排序。超出余额的端点会显示 `plan_budget_exceeded`。禁止前台操作时，自动脚本须有可后台运行的有效证据。手工审阅包仍可交给指定会话。
+
 ## 练习一次受管派单
 
 下例需要一个尚不存在的目录。`route-example` 显式创建新的虚构工作区、快照、v1 清单和已启用受管策略的账本。两个项目按 Atlas、Birch 顺序等待，初始均无批准。创建示例与后续批准、执行、导入回执都是显式写操作。
@@ -43,7 +45,9 @@ python3 runqueue.py --db "$trial/queue.sqlite3" review-export atlas --out "$tria
 
 ## 签收与重试
 
-执行端在原账本持久预约，再向本地模拟接收端提交同一个请求。该接收端独立保存受理回执，用于覆盖“已受理、协调方尚未落账”的中断。相同请求只受理一次，未知归属保留原执行编号和占用。CLI 返回外部号、冻结候选和审阅包。操作者核查实际会话、候选清单及证据摘要。受管项目的 `response.source` 采用 `指定审阅者标识#消息引用`。该字段依赖操作者核实来源。请按原包填写 `packet_id`、`reviewer`、`source`、`receipt`、`decision`。
+进入派单前，协调方冻结清单指定的文件，将各文件的路径、长度和 SHA-256 写入同一次预约。缺文件时没有成功回执。本地模拟接收端读取这些冻结对象，核对字节并将候选摘要写入自己的成功回执。同一请求只受理一次。接收后若协调方中断，重试沿用已检查的冻结对象，即使工作区后来发生变化也能识别原候选。冻结对象或归属缺失时保留执行编号及占用。
+
+CLI 返回外部号、冻结候选和审阅包。操作者核查实际会话、候选清单及证据摘要。受管项目的 `response.source` 采用 `指定审阅者标识#消息引用`。该字段依赖操作者核实来源。请按原包填写 `packet_id`、`reviewer`、`source`、`receipt`、`decision`。
 
 ```sh
 python3 runqueue.py --db "$trial/queue.sqlite3" review-import "$trial/atlas-review.json"
@@ -53,6 +57,15 @@ python3 runqueue.py --db "$trial/queue.sqlite3" status --brief
 `changes` 保留 Atlas，按原验收项新建尝试并重新送审。同候选补证也有新送审号。`accepted` 要核对当前包、指定会话、冻结字节、接收端回执和批准，才能切换队首。重复完全相同的回执返回 `added=0`。Birch 需要自己的批准。执行者测试成功、协调方技术复核和独立签收分别保留。
 
 过期或切换账户时先重做预览。需要续期时，新建更高的 `revision`，保留原审批历史。重新核实后的快照由新计划的 `snapshot_id` 和 `snapshot_digest` 绑定。示例若已过期，可在新目录重做练习。真实工作勿用虚构快照代替账户核验。
+
+连续退回或中断达到清单的尝试上限时，当前负责人可在核对既有回执及资源后明确追加一次。用当前批准记录的操作人和摘要，写明理由并给本次授权一个稳定请求号。
+
+```sh
+python3 runqueue.py --db "$trial/queue.sqlite3" grant-attempt atlas --id REQUEST_ID --by OPERATOR --digest DIGEST --reason REASON
+python3 runqueue.py --db "$trial/queue.sqlite3" route-status atlas
+```
+
+授权绑定当前队首、批准版本和下一次尝试编号。相同请求重放只返回已有记录。改换审批版本后用新的请求号授权，所有尝试、授权与退回历史继续保存在原账本。
 
 ## 撤销、停止与回滚
 

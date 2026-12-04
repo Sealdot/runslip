@@ -197,22 +197,26 @@ def evidence_header(spec, run, result, device):
                            final_message=result["result"], message_sha256=result["sha256"]), simulator=device)
 
 
+def check_frozen_files(root, expected_paths, files):
+    """Read the immutable objects and return the fingerprint of those exact bytes and paths."""
+    require(isinstance(files, list) and all(isinstance(item, dict) and set(item) == {"path", "bytes", "sha256"}
+            and isinstance(item["sha256"], str) and re.fullmatch("[a-f0-9]{64}", item["sha256"])
+            and type(item["bytes"]) is int for item in files), "Invalid frozen object list.")
+    require([entry["path"] for entry in files] == expected_paths, "Frozen file set differs from the plan.")
+    for item in files:
+        blob = root / "objects" / item["sha256"]
+        require(blob.is_file() and not blob.is_symlink() and blob.stat().st_size == item["bytes"]
+                and fingerprint(blob) == item["sha256"], "Frozen candidate changed or is missing.")
+    return "sha256:" + hashlib.sha256(encoded(files)).hexdigest()
+
+
 def check_evidence(root, path, spec, header):
     evidence = json.loads(path.read_bytes())
     require(isinstance(evidence, dict) and set(evidence) == set(header) | {"candidate", "files"}
             and all(evidence[key] == value for key, value in header.items()),
             "Evidence does not match this plan, verified run, environment or device receipt.")
-    files = evidence["files"]
-    require(isinstance(files, list) and all(isinstance(item, dict) and set(item) == {"path", "bytes", "sha256"}
-            and isinstance(item["sha256"], str) and re.fullmatch("[a-f0-9]{64}", item["sha256"])
-            and type(item["bytes"]) is int for item in files), "Invalid frozen object list.")
-    require([entry["path"] for entry in files] == spec["candidate_files"]
-            and evidence["candidate"] == "sha256:" + hashlib.sha256(encoded(files)).hexdigest(),
-            "Frozen file set or candidate fingerprint differs from the plan.")
-    for item in files:
-        blob = root / "objects" / item["sha256"]
-        require(blob.is_file() and not blob.is_symlink() and blob.stat().st_size == item["bytes"]
-                and fingerprint(blob) == item["sha256"], "Frozen candidate changed or is missing.")
+    candidate = check_frozen_files(root, spec["candidate_files"], evidence["files"])
+    require(evidence["candidate"] == candidate, "Frozen candidate fingerprint differs from the plan.")
     return evidence
 
 
@@ -353,6 +357,9 @@ def grant_attempt(db, args):
     require(args.reason.strip() and args.id.strip(), "A reason and stable request ID are required.")
     with db:
         db.execute("BEGIN IMMEDIATE")
+        import managed_routes
+        if managed_routes.enrolled(db):
+            return managed_routes.grant_attempt(db, args)
         row = db.execute("SELECT 1 FROM sqlite_master WHERE name='pilot_grants'").fetchone()
         require(row, "Register a manifest with run-plan first.")
         prior = db.execute("SELECT project,reason FROM pilot_grants WHERE id=?", (args.id,)).fetchone()
@@ -374,6 +381,8 @@ def add_commands(commands):
     grant.add_argument("project")
     grant.add_argument("--id", required=True, help="stable request identifier")
     grant.add_argument("--reason", required=True)
+    grant.add_argument("--by", help="operator authorizing a managed attempt")
+    grant.add_argument("--digest", help="live approved route digest for a managed attempt")
     grant.set_defaults(pilot_handler=grant_attempt)
     parser = commands.add_parser("run-plan", help="drive a FIFO project manifest and prepare independent reviews")
     parser.add_argument("manifest")

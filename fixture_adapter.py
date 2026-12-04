@@ -4,6 +4,7 @@ import json
 import sqlite3
 from contextlib import closing
 
+from pilot_loop import check_frozen_files
 from capabilities import canonical, digest
 from runqueue import require
 
@@ -30,19 +31,21 @@ def observe(path, receiver_id, request, *, accept=False):
         key = request["dispatch_id"]
         fingerprint = digest(request)
         found = db.execute("SELECT request_hash,body FROM receipts WHERE dispatch=?", (key,)).fetchone()
+        if not found and not accept:
+            return None
+        candidate = check_frozen_files(path.parent, request["files"], request.get("frozen_files"))
         if found:
             require(found[0] == fingerprint, "Dispatch key reused with different content.")
             receipt = json.loads(found[1])
-            require(isinstance(receipt, dict) and receipt.get("schema") == "runslip.fixture-receipt.v1"
+            require(isinstance(receipt, dict) and receipt.get("schema") == "runslip.fixture-receipt.v2"
+                    and receipt.get("candidate") == candidate
                     and receipt.get("request_digest") == fingerprint and receipt.get("dispatch_id") == key
                     and receipt.get("actual") == request["selected"] and type(receipt.get("exit_code")) is int
                     and receipt["exit_code"] == 0 and receipt.get("status") == "succeeded"
                     and receipt.get("external_run_id") == "fixture-" + key,
                     "Fixture acceptance evidence differs from its binding.")
             return receipt
-        if not accept:
-            return None
-        receipt = dict(schema="runslip.fixture-receipt.v1", dispatch_id=key, external_run_id="fixture-" + key,
+        receipt = dict(schema="runslip.fixture-receipt.v2", candidate=candidate, dispatch_id=key, external_run_id="fixture-" + key,
                        status="succeeded", exit_code=0, request_digest=fingerprint, actual=request["selected"])
         db.execute("INSERT INTO receipts VALUES(?,?,?)", (key, fingerprint, canonical(receipt).decode()))
         return receipt

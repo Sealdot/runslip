@@ -230,6 +230,50 @@ def check_prior_receipts(db):
             verify_files(db, json.loads(row[0]), req, receipt)
 
 
+def attempt_grants(db, project):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='route_attempt_grants'").fetchone():
+        return []
+    rows = db.execute("SELECT id,approval,attempt,operator,reason,at FROM route_attempt_grants "
+                      "WHERE project=? ORDER BY attempt,at,id", (project,))
+    columns = [col[0] for col in rows.description]
+    return [dict(zip(columns, row)) for row in rows]
+
+
+def next_attempt(db, project):
+    return 1 + sum(row["event"]["type"] == "start" for row in history(db, project))
+
+
+def grant_attempt(db, args):
+    """Grant one numbered attempt under the current human approval in the caller's transaction."""
+    require(args.by and args.by.strip() and args.digest, "Provide --by and --digest for a managed grant.")
+    db.execute("""CREATE TABLE IF NOT EXISTS route_attempt_grants(
+               id TEXT PRIMARY KEY, project TEXT NOT NULL, approval TEXT NOT NULL, attempt INTEGER NOT NULL,
+               operator TEXT NOT NULL, reason TEXT NOT NULL, at TEXT NOT NULL, UNIQUE(project,approval,attempt))""")
+    prior = db.execute("SELECT project,approval,operator,reason,attempt FROM route_attempt_grants WHERE id=?",
+                       (args.id,)).fetchone()
+    if prior:
+        require(prior[:4] == (args.project, args.digest, args.by, args.reason), "Grant ID has different content.")
+        return dict(added=0, project=args.project, attempt=prior[4])
+    state = replay(db)
+    require(state.head() == args.project and state.projects[args.project]["phase"] in ("changes", "blocked")
+            and not state.resources, "Reconcile the current head and its resources before granting an attempt.")
+    approval = current_approval(db, args.project)
+    require(approval and approval["digest"] == args.digest and approval["approver"] == args.by,
+            "Grant requires the operator and digest of the current approval.")
+    live_approval(db, json.loads(approval["body"]), now())
+    check_prior_receipts(db)
+    number = next_attempt(db, args.project)
+    require(number > projects_for(db)[args.project]["max_attempts"], "The manifest still has attempts available.")
+    require(not any(g["attempt"] == number and g["approval"] == args.digest for g in attempt_grants(db, args.project)),
+            "The next attempt already has a grant for this approval.")
+    db.execute("INSERT INTO route_attempt_grants VALUES(?,?,?,?,?,?,?)",
+               (args.id, args.project, args.digest, number, args.by, args.reason, stamp(now())))
+    note_id = digest(["managed-attempt-grant", queue_id(db, create=False), args.id])[:32]
+    append_events(db, dict(type="note", id=note_id, project=args.project,
+                           text=f"Attempt {number} authorized by {args.by} for {args.digest} ({args.id}): {args.reason}"))
+    return dict(added=1, project=args.project, attempt=number)
+
+
 def reserve(db, projects, plan, snapshot, manifest):
     project = plan["project_id"]
     approval = live_approval(db, plan, now())
@@ -244,14 +288,21 @@ def reserve(db, projects, plan, snapshot, manifest):
     require(current["phase"] in ("queued", "changes", "blocked") and not state.resources,
             "Entry or resource ownership is not clear.")
     check_prior_receipts(db)
-    count = sum(e["event"]["type"] == "start" for e in history(db, project)) + 1
-    require(count <= projects[project]["max_attempts"], "Managed attempt limit reached.")
+    count = next_attempt(db, project)
+    if count > projects[project]["max_attempts"]:
+        require(any(g["attempt"] == count and g["approval"] == approval["digest"] for g in attempt_grants(db, project)),
+                "Managed attempt limit reached. Use grant-attempt for this approval and next attempt.")
     step = plan["steps"][0]
     identity = [plan["queue_id"], project, step["id"], count, approval["digest"]]
     dispatch = digest(identity)
+    spec = projects[project]
+    workspace = Path(spec["workspace"])
+    for rel in spec["candidate_files"]:
+        require((workspace / rel).resolve() == workspace / rel, "Candidate path traverses a symbolic link.")
+    frozen = pilot_loop.freeze_files(spec, root(db))
     request = dict(dispatch_id=dispatch, queue_id=plan["queue_id"], project=project, step=step["id"], attempt=count,
                    approval=approval["digest"], selected=worker, workspace=projects[project]["workspace"],
-                   owner=step["owner"], files=projects[project]["candidate_files"], resources=plan["boundary"]["resources"])
+                   owner=step["owner"], files=spec["candidate_files"], frozen_files=frozen, resources=plan["boundary"]["resources"])
     db.execute("INSERT INTO route_bindings(dispatch,project,step,attempt,approval,request) VALUES(?,?,?,?,?,?)",
                (dispatch, project, step["id"], count, approval["digest"], canonical(request).decode()))
     events = [dict(id=dispatch, type="start", project=project, worker=step["owner"])]
@@ -285,7 +336,8 @@ def verify_files(db, sub, req, receipt):
     require(path.is_file() and not path.is_symlink() and
             sub["evidence"] == str(path) + " sha256:" + pilot_loop.fingerprint(path), "Frozen evidence changed.")
     evidence = pilot_loop.check_evidence(root(db), path, projects_for(db)[req["project"]], header(req, receipt))
-    require(sub["candidate"] == evidence["candidate"] and sub["environment"] == evidence["environment"],
+    require(evidence["files"] == req.get("frozen_files") and sub["candidate"] == evidence["candidate"] == receipt["candidate"]
+            and sub["environment"] == evidence["environment"],
             "Frozen candidate or environment changed.")
 
 
@@ -333,17 +385,12 @@ def run(db, projects, args):
         live_approval(db, plan, now())
         selected = contract(db, projects, plan, snapshot, args.manifest, now())
         require(selected == request["selected"], "Actual route differs from its approved reservation.")
-        workspace = Path(request["workspace"])
-        for rel in request["files"]:
-            require((workspace / rel).resolve() == workspace / rel, "Candidate path traverses a symbolic link.")
         receipt = receipt_for(db, request, accept=True)
         location = root(db)
         path = location / "evidence" / (request["dispatch_id"] + ".json")
         fields = header(request, receipt)
         if not path.exists():
-            files = pilot_loop.freeze_files(projects[project], location)
-            candidate = "sha256:" + hashlib.sha256(pilot_loop.encoded(files)).hexdigest()
-            pilot_loop.write_once(path, dict(fields, files=files, candidate=candidate))
+            pilot_loop.write_once(path, dict(fields, files=request["frozen_files"], candidate=receipt["candidate"]))
         evidence = pilot_loop.check_evidence(location, path, projects[project], fields)
         events = release_events(state, request)
         events.append(dict(type="submit", id=request["dispatch_id"]+"-submit", run=request["dispatch_id"],
@@ -392,7 +439,8 @@ def status(args):
             approval.pop("body")
             approval["effective"] = not approval["revoked"] and utc(approval["approved_at"]) <= now() < utc(approval["expires"])
         return dict(queue_id=queue_id(db, create=False), head=state.head(), project=state.projects[args.project],
-                    resources=state.resources, approval=approval, bindings=bindings)
+                    resources=state.resources, approval=approval, bindings=bindings,
+                    attempt_grants=attempt_grants(db, args.project))
 
 
 def retire(db, args):
