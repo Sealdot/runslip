@@ -1,6 +1,6 @@
 # RunSlip · 开工签
 
-A local queue for AI coding projects that share one machine. Give Codex the next project only after the designated reviewer accepts the current one.
+RunSlip queues Codex CLI projects that share a development machine. On macOS it can verify the return of a shared iOS simulator. The next project starts after the designated reviewer accepts the frozen submission. [中文使用说明](docs/pilot.md)
 
 几个项目共用一台开发机时，RunSlip 记住谁在用设备、这次送审的是哪些文件、审阅者要求改什么。设备用完就还，项目签收才换队首。关掉终端后，仍能从同一本机账本继续。
 
@@ -20,9 +20,9 @@ review-1     review   atlas  changes   head=atlas resources=-
 review-2     review   atlas  accepted  head=birch resources=-
 ```
 
-Atlas returns the device, then receives a request for more evidence. Birch becomes eligible when the revised Atlas submission is accepted. The full event history also shows a worker handoff. [Install the command](docs/install.md) · [Demo events](examples/two-projects.json)
+Atlas returns the device, then receives a request for more evidence. Birch becomes eligible when the revised Atlas submission is accepted. The full event history also shows a worker handoff. [Platform and tool support](docs/compatibility.md) · [Install](docs/install.md) · [Demo events](examples/two-projects.json) · [Review and recovery](docs/review.md)
 
-## Connect real projects
+## Run a real Codex project manifest
 
 On macOS or Linux, a signed-in Codex CLI can implement each milestone in its own directory. Copy the example manifest beside two test workspaces to try real dispatch.
 
