@@ -26,18 +26,37 @@ def version(binary):
     return match[0] if match else None
 
 
-def observe(devin):
-    meta = read_metadata()
+def codex_summary(meta, cli_version):
     methods = meta["methods"]
     account = methods["account/read"].get("value", {})
     limits = methods["account/rateLimits/read"].get("value", {})
     page = methods["model/list"].get("value", {})
-    models = page.get("models", {})
-    codex = dict(version=version("codex"), methods={k: v["state"] for k, v in methods.items()},
-                 signed_in=account.get("signed_in"), account_type_returned=bool(account.get("account_type")),
-                 plan_returned=bool(account.get("plan")), available_default_quota_windows=sorted(limits),
-                 model_count_on_page=len(models) if "models" in page else None, more_pages=page.get("more_pages"),
-                 reported_native_efforts=sorted({e for efforts in models.values() for e in efforts}))
+    models = page.get("models")
+    known_lists = [efforts for efforts in (models or {}).values() if efforts is not None]
+    efforts_observed = bool(known_lists) or page.get("entry_count") == 0
+    windows = {}
+    for name in ("primary", "secondary"):
+        if name not in limits:
+            windows[name] = "unknown"
+        elif limits[name] is None:
+            windows[name] = "empty"
+        else:
+            windows[name] = "partial" if limits[name]["remaining_percent"] is None else "observed"
+    incomplete_efforts = None if models is None else sum(efforts is None or name in page.get("partial_efforts", ())
+                                                         for name, efforts in models.items())
+    return dict(version=cli_version, methods={k: v["state"] for k, v in methods.items()},
+                signed_in=account.get("signed_in"), account_type_returned=bool(account.get("account_type")),
+                plan_returned=bool(account.get("plan")),
+                available_default_quota_windows=[k for k in windows if windows[k] == "observed"],
+                quota_window_states=windows, model_count_on_page=page.get("entry_count"), more_pages=page.get("more_pages"),
+                unreadable_model_entries=page.get("unreadable_rows", 0) if models is not None else None,
+                models_with_incomplete_efforts=incomplete_efforts,
+                reported_native_efforts=sorted({e for efforts in known_lists for e in efforts}) if efforts_observed else None)
+
+
+def observe(devin):
+    meta = read_metadata()
+    codex = codex_summary(meta, version("codex"))
     cli_status = cli(devin, "auth", "status")
     signed_in = True if re.search(r"^\s*logged in\b", cli_status, re.I | re.M) else None
     catalog = cli(devin, "models", "list", "--format", "json", "--process-model", "in-process")

@@ -22,32 +22,68 @@ def project(method, result):
             if "account" in result and result.get("requiresOpenaiAuth") is True:
                 return {"signed_in": False}
             return None
+        if not isinstance(account, dict):
+            return None
         kind, plan = account.get("type"), account.get("planType")
         if kind not in ("apiKey", "chatgpt", "amazonBedrock", "gcp"):
             return None
         return dict(signed_in=True, account_type=kind, plan=plan if identifier(plan) else None)
     if method == "account/rateLimits/read":
-        limits = result.get("rateLimits") or {}
+        limits = result.get("rateLimits")
+        if not isinstance(limits, dict):
+            return None
         windows = {}
         for key in ("primary", "secondary"):
-            window = limits.get(key) or {}
+            window = limits.get(key)
+            if not isinstance(window, dict):
+                if key in limits and window is None:
+                    windows[key] = None
+                continue
             used = window.get("usedPercent")
-            if type(used) is int and 0 <= used <= 100:
-                minutes, reset = window.get("windowDurationMins"), window.get("resetsAt")
-                windows[key] = dict(remaining_percent=100 - used,
-                                    window_minutes=minutes if type(minutes) is int and minutes > 0 else None,
-                                    reset_unix=reset if type(reset) is int and reset > 0 else None)
-        return windows or None
+            minutes, reset = window.get("windowDurationMins"), window.get("resetsAt")
+            fields = dict(remaining_percent=100 - used if type(used) is int and 0 <= used <= 100 else None,
+                          window_minutes=minutes if type(minutes) is int and minutes > 0 else None,
+                          reset_unix=reset if type(reset) is int and reset >= 0 else None)
+            if any(value is not None for value in fields.values()):
+                windows[key] = fields
+        return windows
     rows = result.get("data")
+    cursor = result.get("nextCursor")
+    more = None
+    if "nextCursor" in result and cursor is None:
+        more = False
+    elif isinstance(cursor, str) and cursor.strip():
+        more = True
     if not isinstance(rows, list):
-        return None
+        return None if more is None else dict(models=None, more_pages=more)
     models = {}
+    unreadable_rows = 0
+    partial_efforts = set()
     for item in rows:
-        name = item.get("model")
-        if identifier(name):
-            models[name] = [v["reasoningEffort"] for v in item.get("supportedReasoningEfforts", [])
-                            if identifier(v.get("reasoningEffort"))]
-    return dict(models=models, more_pages=bool(result.get("nextCursor")))
+        if not isinstance(item, dict) or not identifier(item.get("model")):
+            unreadable_rows += 1
+            continue
+        name = item["model"]
+        entries = item.get("supportedReasoningEfforts")
+        efforts = None
+        if isinstance(entries, list):
+            valid = [v["reasoningEffort"] for v in entries if isinstance(v, dict) and identifier(v.get("reasoningEffort"))]
+            if len(valid) != len(entries):
+                partial_efforts.add(name)
+            if valid or not entries:
+                efforts = valid
+        if name in models and (models[name] is None or efforts is None):
+            partial_efforts.add(name)
+        if efforts is None:
+            models.setdefault(name, None)
+        else:
+            models[name] = list(dict.fromkeys((models.get(name) or []) + efforts))
+    page = dict(models=models, entry_count=len(rows), more_pages=more)
+    if unreadable_rows:
+        page["unreadable_rows"] = unreadable_rows
+    if partial_efforts:
+        page["partial_efforts"] = sorted(partial_efforts)
+    return page
 
 
 def read_metadata(timeout=15, binary="codex"):
@@ -64,7 +100,10 @@ def read_metadata(timeout=15, binary="codex"):
     def read_lines():
         try:
             for line in proc.stdout:
-                message = json.loads(line)
+                try:
+                    message = json.loads(line)
+                except ValueError:
+                    continue
                 if isinstance(message, dict) and type(message.get("id")) is int:
                     messages.put(message)
         except (ValueError, OSError):

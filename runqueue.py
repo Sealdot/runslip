@@ -274,7 +274,10 @@ def main():
                 print_json({"note_id": event["id"]})
             elif args.action == "status":
                 state = replay(db)
-                cli_views.output(args, pilot_loop.brief(state) if args.brief else state.snapshot())
+                data = pilot_loop.brief(state) if args.brief else state.snapshot()
+                if args.brief and args.format == "text":
+                    data["head_project"] = state.projects.get(data["head"])
+                cli_views.output(args, data)
             elif args.action == "history":
                 print_json(list(history(db, args.project)))
     except (OSError, sqlite3.Error, ValueError) as error:

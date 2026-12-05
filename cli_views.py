@@ -62,6 +62,9 @@ class View:
     def items(self, values):
         return ", ".join(map(str, values)) or self.t("none", "无")
 
+    def yes_no(self, value):
+        return self.t("yes", "是") if value else self.t("no", "否")
+
     def resources(self, claims):
         self.field("Resource claims", "资源占用", self.items(f"{k} → {v}" for k, v in claims.items()))
 
@@ -70,7 +73,7 @@ class View:
         if raw is None:
             shown = "?"
         elif isinstance(raw, bool):
-            shown = self.t("yes", "是") if raw else self.t("no", "否")
+            shown = self.yes_no(raw)
         elif key == "models":
             shown = self.items(f"{k} ({self.items(v)})" for k, v in raw.items())
         elif key == "quota":
@@ -108,6 +111,7 @@ class View:
 
     def metadata(self, meta):
         self.line(self.t("Codex metadata observed at ", "Codex 元数据观察时间 ") + meta["observed_at"])
+        unknown = self.t("unknown", "未知")
         for method, obs in meta["methods"].items():
             if obs["state"] == "unknown":
                 self.line("  " + method + "  " + self.t("unknown", "未知"))
@@ -120,27 +124,49 @@ class View:
                     self.field("Account / plan [account/read]", "账户／套餐 [account/read]",
                                f"{v['account_type']} / {v['plan'] or '?'}")
             elif method == "model/list":
-                for name, efforts in v["models"].items():
-                    self.field("Model [model/list]", "模型 [model/list]", f"{name}  {self.items(efforts)}")
-                if not v["models"]:
+                models = v["models"]
+                if models is None:
+                    self.field("Catalog entries", "目录条目", unknown)
+                for name, efforts in (models or {}).items():
+                    shown = unknown if efforts is None else self.items(efforts)
+                    if name in v.get("partial_efforts", ()):
+                        shown += self.t(" (incomplete)", "（部分条目不可读）")
+                    self.field("Model [model/list]", "模型 [model/list]", f"{name}  {shown}")
+                if v.get("unreadable_rows"):
+                    self.field("Unreadable model entries", "不可读模型条数", v["unreadable_rows"])
+                elif models == {}:
                     self.line("  model/list  " + self.t("empty page", "此页为空"))
-                if v["more_pages"]:
-                    self.line("  " + self.t("More catalog pages available", "目录还有后续页"))
+                more = v["more_pages"]
+                self.field("More catalog pages", "目录有后续页", unknown if more is None else self.yes_no(more))
             else:
-                for window, obs in v.items():
-                    self.field(f"Quota {window} [account/rateLimits/read]", f"额度 {window} [account/rateLimits/read]",
-                               f"{obs['remaining_percent']}% / {obs['window_minutes'] or '?'} min · "
-                               + self.t("reset (Unix) ", "重置时间（Unix） ") + str(obs["reset_unix"] or "?"))
+                for window in ("primary", "secondary"):
+                    obs = v.get(window)
+                    if window not in v:
+                        shown = unknown
+                    elif obs is None:
+                        shown = self.t("no window reported", "明确无窗口")
+                    else:
+                        percent = f"{obs['remaining_percent']}%" if obs["remaining_percent"] is not None else unknown
+                        reset = obs["reset_unix"] if obs["reset_unix"] is not None else "?"
+                        shown = (f"{percent} / {obs['window_minutes'] or '?'} min · "
+                                 + self.t("reset (Unix) ", "重置时间（Unix） ") + str(reset))
+                    self.field(f"Quota {window} [account/rateLimits/read]", f"额度 {window} [account/rateLimits/read]", shown)
 
-    def choice(self, selected):
+    def choice(self, selected, currency=None):
         name = selected["endpoint_id"]
-        return f"{name} [{selected['mode']}] · {selected['account_scope']} · " + " / ".join(
+        description = f"{name} [{selected['mode']}] · {selected['account_scope']} · " + " / ".join(
             (selected["model"] or "—", selected["effort"] or "—"))
+        if currency is not None:
+            units = self.t(" (minor units)", "（最小货币单位）")
+            description += self.t(" · cost ", " · 费用 ") + f"{selected['cost_minor']} {currency}{units}"
+        return description
 
     def reasons(self, codes):
         return self.items(self.t(*REASONS.get(code, (code, code))) for code in codes)
 
     def route(self, data):
+        budget, boundary = data["budget"], data["boundary"]
+        currency = budget["currency"]
         state = self.t(data["decision"].upper(), "可选路" if data["decision"] == "ready" else "暂停")
         self.line(self.t("Route preview", "路由预览") + f" · {data['project_id']} · {state}")
         if data["uses_fixture_facts"]:
@@ -148,21 +174,36 @@ class View:
         for s in data["steps"]:
             verdict = self.t(s["decision"].upper(), {"select": "已选择", "hold": "暂停", "manual": "人工交接"}[s["decision"]])
             self.line(f"{s['step']}  {verdict}  {s['owner']} ({s['role']})")
+            self.field("Action", "本步动作", s["action"])
             self.field("Depends on", "依赖", self.items(s["depends_on"]))
             if s["selected"]:
-                self.field("Endpoint · account · model / effort", "执行端 · 账户 · 模型／推理档", self.choice(s["selected"]))
+                self.field("Endpoint · account · model / effort", "执行端 · 账户 · 模型／推理档", self.choice(s["selected"], currency))
             self.field("Reason", "理由", self.reasons(s["reason_codes"]))
             if "ranked_by" in s:
                 ranking = dict(effort=("preferred effort", "首选推理档"), priority=("endpoint priority", "端点优先级"),
                                cost=("incremental cost", "增量费用"), wait=("estimated wait", "预计等待"),
                                id=("stable endpoint ID", "稳定端点标识"))
                 self.field("First advantage over backup", "优先于备用端的理由", self.t(*ranking[s["ranked_by"]]))
-            self.field("Alternates", "备用执行端", self.items(self.choice(c) for c in s["alternatives"]))
+            self.field("Alternates", "备用执行端", self.items(self.choice(c, currency) for c in s["alternatives"]))
+            if s["alternatives"]:
+                self.field("Budget entering this step (minor units)", "进入本步时的剩余预算（最小货币单位）",
+                           f"{s['remaining_minor']} {currency}")
+                self.field("Backup scope", "备选用途", self.t("comparison for this step only. Switching requires plan approval.",
+                                                           "仅供本步比较。切换执行端须审批相应计划。"))
             self.field("Excluded", "排除原因", self.items(f"{k} ({self.reasons(v)})" for k, v in s["excluded"].items()))
-        budget, b = data["budget"], data["boundary"]
+        self.field("Workspace", "工作区", boundary["workspace"])
+        self.field("Allowed reads", "允许读取", self.items(boundary["read"]))
+        self.field("Allowed writes", "允许写入", self.items(boundary["write"]))
+        self.field("Allowed actions", "允许动作", self.items(boundary["actions"]))
+        self.field("Allowed destinations", "允许外传目的地", self.items(boundary["egress"]))
+        self.field("Local only", "仅限本地", self.yes_no(boundary["local_only"]))
+        self.field("Foreground allowed", "允许占用前台", self.yes_no(boundary["foreground"]))
+        owner = boundary["ownership"]
+        self.field("Ownership", "运行与资源归属", self.t(owner, {"clear": "已核清", "busy": "占用中", "unknown": "未知"}[owner]))
+        self.field("Account scopes", "账户范围", self.items(f"{name} → {scope}" for name, scope in data["accounts"].items()))
+        self.field("Requested resources", "申请资源", self.items(boundary["resources"]))
         self.field("Budget (minor units)", "预算（最小货币单位）",
                    f"{data['cost_minor']} / {budget['cap_minor']} {budget['currency']} · " + self.items(budget["kinds"]))
-        self.field("Requested resources", "申请资源", self.items(b["resources"]))
         self.field("Approval", "审批", self.t("preview only", "仅预览"))
         self.field("Plan digest", "计划摘要", data["plan_digest"])
 
@@ -181,29 +222,47 @@ class View:
         return (f"{name} · {label} · {phase}   " + self.t("head ", "队首 ") + (state.head() or "—")
                 + "   " + self.t("resources ", "资源 ") + self.items(state.resources))
 
+    def attempt(self, project):
+        run, phase = project["run"], project["phase"]
+        if phase in ("changes", "blocked", "accepted"):
+            self.field("Last run ID", "最近运行号", run)
+        else:
+            self.field("Current run ID", "当前运行号", run or self.t("none", "无"))
+        if phase == "blocked" and project.get("reason"):
+            self.field("Interruption", "中断原因", project["reason"])
+        sub = project["submission"]
+        pending = self.t("none", "无")
+        if phase == "review" and sub and sub["run"] == run:
+            pending = f"{sub['id']} / {sub['candidate']}"
+        self.field("Pending submission / candidate", "当前待审提交／候选", pending)
+        review = project["last_review"]
+        if review:
+            self.field("Last reviewed submission / candidate", "上次已审提交／候选", f"{review['submission']} / {review['candidate']}")
+            self.field("Last review decision", "上次审阅决定", self.phase(review["decision"]))
+
     def queue(self, data):
         self.line(self.t("Queue head", "当前队首") + "  " + (data["head"] or self.t("none", "无")))
         if "projects" in data:
             for name, p in data["projects"].items():
                 self.line(f"{name}  {self.phase(p['phase'])}")
                 self.field("Worker / reviewer", "执行者／审阅者", f"{p['worker'] or '—'} / {p['reviewer']}")
-                if p["phase"] == "blocked" and p.get("reason"):
-                    self.field("Interruption", "中断原因", p["reason"])
                 if p["phase"] == "queued" and name != data["head"]:
                     self.field("Waiting for head", "等待队首", data["head"])
-                if p.get("submission"):
-                    sub = p["submission"]
-                    self.field("Submission / candidate", "送审号／候选", f"{sub['id']} / {sub['candidate']}")
+                self.attempt(p)
         else:
             self.field("Phase / owner", "阶段／责任人", f"{self.phase(data['phase'])} / {data['owner'] or '—'}")
+            if data.get("head_project"):
+                self.attempt(data["head_project"])
             self.field("Queued", "排队中", self.items(data["queued"]))
             self.field("Accepted", "已签收", self.items(data["accepted"]))
         self.resources(data["resources"])
 
-    def managed(self, name, data):
+    def managed(self, name, data, *, include_attempt=True):
         p, a = data["project"], data["approval"]
         self.line(f"{name}  {self.phase(p['phase'])}  · " + self.t("head ", "队首 ") + (data["head"] or "—"))
         self.field("Reviewer", "审阅者", p["reviewer"])
+        if include_attempt:
+            self.attempt(p)
         if a:
             if a["revoked"]:
                 label = self.t("revoked", "已撤销")
@@ -220,25 +279,36 @@ class View:
         for binding in data["bindings"]:
             self.line(f"  #{binding['attempt']} {binding['step']} · {binding['owner']} → {self.choice(binding['selected'])}")
             self.field("Dispatch / receipt", "派单号／回执", f"{binding['dispatch_id']} / {binding['receipt_hash'] or '—'}")
+            if binding["closed"]:
+                status = self.t("reconciled and closed", "已对账关闭")
+            elif binding["receipt_hash"]:
+                status = self.t("receipt recorded", "回执已登记")
+            else:
+                status = self.t("receipt unconfirmed", "回执待核实")
+            self.field("Dispatch state", "派单状态", status)
+            self.field("Bound plan digest", "绑定计划摘要", binding["plan_digest"])
 
 
 def report(args):
     from managed_routes import enrolled, project_status
-    instant = datetime.now(timezone.utc)
     view = View(args.lang)
     view.line(view.t("RunSlip local run report", "RunSlip 本地运行报告"))
-    view.line(instant.isoformat(timespec="seconds"))
     db_uri = Path(args.db).expanduser().resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(db_uri, uri=True)) as db:
         db.execute("BEGIN")
+        # A deferred BEGIN takes its snapshot at the first table read.
+        count = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+        instant = datetime.now(timezone.utc)
+        view.field("Snapshot / approval evaluation (UTC)", "快照及审批评估时间（UTC）", instant.isoformat())
         state = replay(db)
         view.queue(state.snapshot())
         if enrolled(db):
             view.line("")
             view.line(view.t("Managed offline approvals and receipts", "受管离线审批与回执"))
             for name in state.projects:
-                view.managed(name, project_status(db, name, state, instant))
-        view.field("Recorded events", "账本事件数", db.execute("SELECT COUNT(*) FROM events").fetchone()[0])
+                view.managed(name, project_status(db, name, state, instant), include_attempt=False)
+        view.field("Recorded events", "账本事件数", count)
+    view.field("Report generated (UTC)", "报告生成时间（UTC）", datetime.now(timezone.utc).isoformat())
     body = "\n".join(view.lines) + "\n"
     if args.out:
         target = Path(args.out).expanduser()

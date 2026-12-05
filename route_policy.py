@@ -186,6 +186,7 @@ def preview(plan, snapshot, now, *, explain_alternatives=False):
                             action=step["action"], decision=decision, selected=chosen, excluded=excluded, reason_codes=reasons))
         if explain_alternatives:
             results[-1]["alternatives"] = [item[1] for item in eligible[1:]] if chosen else []
+            results[-1]["remaining_minor"] = remaining
             if chosen and len(eligible) > 1:
                 keys = ("effort", "priority", "cost", "wait", "id")
                 results[-1]["ranked_by"] = next(k for k, a, b in zip(keys, eligible[0][0], eligible[1][0]) if a != b)
@@ -200,9 +201,11 @@ def show(args):
     from capabilities import has_fixture_facts
     snapshot = read_json(args.snapshot)
     human = args.format == "text"
-    result = preview(read_json(args.plan), snapshot, now, explain_alternatives=human)
+    plan = read_json(args.plan)
+    result = preview(plan, snapshot, now, explain_alternatives=human)
     if human:
         result["uses_fixture_facts"] = has_fixture_facts(snapshot)
+        result["accounts"] = plan["accounts"]
     return result
 
 
