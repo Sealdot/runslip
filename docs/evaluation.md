@@ -58,9 +58,12 @@ python3 evaluation/probe_public_data.py
 
 | 时点 | 版本 | 品牌词 | 四个非品牌词 | 未运行原因 |
 |---|---|---|---|---|
-| 改版前 | | | | 待采集 |
-| 上线第 7 天 | | | | 待采集 |
-| 上线第 28 天 | | | | 待采集 |
+| 改版前 | 479030d | 第 1 | 0/4 进前十 | 已采集 |
+| About / Topics 更新后即时 | 479030d，首页候选待合并 | 第 1 | 0/4 进前十 | 已采集 |
+| 上线第 7 天 | | | | 尚未到观察点 |
+| 上线第 28 天 | | | | 尚未到观察点 |
+
+两轮使用同一组查询和默认相关度。[检索记录与原始返回](../evaluation/results/search.zh.md) · [本候选真实命令走读](../evaluation/results/walkthrough.zh.md)
 
 固定查询为 `runslip in:name`、`codex simulator queue in:name,description,readme`、`codex independent review in:name,description`、`topic:workflow-orchestration topic:codex` 和 `模拟器 签收 in:readme`。AI 检索在独立空白会话复测双项目顺序、设备归还、中断接力、旧回执、Codex 队列和次日恢复。六个意图分别用中英文、两种产品、每题三次，记录原答、引用和版本准确性。
 

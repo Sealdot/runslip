@@ -16,7 +16,7 @@ python3 runqueue.py route-preview examples/route-plan.json --snapshot examples/c
 
 `route-preview` 先核对端点、账户、读写、外传、已知成本、模型和原生推理档、角色与所有权。合格候选按获准的档位偏好、端点优先级、增量费用、预计等待及稳定 ID 排序。硬性推理档需要账户证据，软性降档须列在该步批准的备选中。输出含每步人员、依赖、所选和被排除端点、选择理由、计划摘要及完整预算与边界。文件包人工步骤可没有模型观察值。旧运行、费用或资源归属不明确时保留 HOLD。
 
-两个入口均可在没有账本的目录运行。`--at` 只用于重放预览，批准、派单和签收使用当前 UTC 时间。上述固定快照来自虚构端点。
+两个入口均可在没有账本的目录运行。固定时钟 `--at` 可供 `route-preview` 和 `doctor --snapshot` 重放，批准、派单和签收使用当前 UTC 时间。上述固定快照来自虚构端点。使用 `--format text --lang zh` 可看中文结果。显式请求 `doctor --codex-metadata` 时会单独读取实际 Codex 元数据。[本次核验记录](../evaluation/results/tools.zh.md)
 
 每一步先扣除前序已选步骤的费用，再对剩余预算内的获准端点排序。超出余额的端点会显示 `plan_budget_exceeded`。禁止前台操作时，自动脚本须有可后台运行的有效证据。手工审阅包仍可交给指定会话。
 

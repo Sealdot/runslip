@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="312" viewBox="0 0 900 312" role="img" aria-labelledby="title desc" lang="zh">
+<title id="title">从原执行记录恢复</title><desc id="desc">归属不明时保留队首。重试前检查原回执与资源。</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 8 5 1 9" fill="none" stroke="#37776e" stroke-width="1.8"/></marker></defs>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}</style>
+<rect width="900" height="312" rx="18" fill="#f3f6f2"/>
+<text x="30" y="43" font-size="27" fill="#142f2d" font-weight="700">从原执行记录恢复</text>
+<rect x="30" y="108" width="194" height="96" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="136" font-size="18" fill="#163a35" font-weight="680">执行中断</text>
+<text x="46" y="161" font-size="15" fill="#415c58" font-weight="450">连接中断</text>
+<text x="46" y="182" font-size="15" fill="#415c58" font-weight="450">或资源归还待核实</text>
+<rect x="265" y="97" width="249" height="120" rx="11" fill="#164c46" stroke="#bed3ca"/>
+<text x="281" y="125" font-size="18" fill="#ffffff" font-weight="680">保留队首</text>
+<text x="281" y="150" font-size="15" fill="#d0eee5" font-weight="450">保留运行号与占用</text>
+<text x="281" y="171" font-size="15" fill="#d0eee5" font-weight="450">核对原回执、进程</text>
+<text x="281" y="192" font-size="15" fill="#d0eee5" font-weight="450">以及设备实际状态</text>
+<rect x="570" y="58" width="300" height="65" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="586" y="86" font-size="18" fill="#163a35" font-weight="680">仍待核实 → 等待</text>
+<text x="586" y="111" font-size="15" fill="#415c58" font-weight="450">保留原归属</text>
+<rect x="570" y="141" width="300" height="65" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="586" y="169" font-size="18" fill="#163a35" font-weight="680">找到回执 → 续接</text>
+<text x="586" y="194" font-size="15" fill="#415c58" font-weight="450">按原编号对账</text>
+<rect x="570" y="224" width="300" height="65" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="586" y="252" font-size="18" fill="#163a35" font-weight="680">确认停止 → 授权重试</text>
+<text x="586" y="277" font-size="15" fill="#415c58" font-weight="450">核清资源，登记原因</text>
+<path d="M224 157H262" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M514 157H540V90H567" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 157V174H567" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M540 174V257H567" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+</svg>

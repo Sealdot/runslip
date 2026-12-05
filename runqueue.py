@@ -216,6 +216,8 @@ def print_json(value):
 
 
 def main():
+    import cli_views
+    import plan_draft
     import codex_dispatch
     import review_packet
     import sim_resource
@@ -226,9 +228,11 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--db", default=".runqueue/state.sqlite3", help="shared local queue file")
     commands = cli.add_subparsers(dest="action", required=True)
-    commands.add_parser("demo", help="walk through the bundled fictional example in memory")
+    demo = commands.add_parser("demo", help="walk through the bundled fictional example in memory")
+    demo.add_argument("--lang", choices=("en", "zh"), help="narrate the fictional events")
     status = commands.add_parser("status", help="show queue head, resource claims and review state")
     status.add_argument("--brief", action="store_true", help="show the current blocker and next owner")
+    cli_views.display_options(status)
     ingest = commands.add_parser("apply", help="record one event or an atomic batch of events")
     ingest.add_argument("file", help="JSON file, or - for stdin")
     log = commands.add_parser("history", help="show local event and note history")
@@ -236,20 +240,26 @@ def main():
     note = commands.add_parser("note", help="append a private observation or progress note")
     note.add_argument("project")
     note.add_argument("text")
-    for module in (codex_dispatch, review_packet, sim_resource, pilot_loop, capabilities, route_policy, managed_routes):
+    for module in (codex_dispatch, review_packet, sim_resource, pilot_loop, capabilities, route_policy,
+                   managed_routes, plan_draft, cli_views):
         module.add_commands(commands)
     args = cli.parse_args()
     try:
         if hasattr(args, "offline_handler"):
-            print_json(args.offline_handler(args))
+            result = args.offline_handler(args)
+            cli_views.output(args, result)
             return 0
         with closing(connect(":memory:" if args.action == "demo" else args.db)) as db:
             if hasattr(args, "pilot_handler"):
                 print_json(args.pilot_handler(db, args))
             elif args.action == "demo":
                 example = Path(__file__).resolve().parent / "examples" / "two-projects.json"
+                view = cli_views.View(args.lang)
                 for event in json.loads(example.read_text(encoding="utf-8")):
                     _, state = apply(db, event)
+                    if args.lang:
+                        print(view.demo_event(event, state))
+                        continue
                     phase = state.projects[event["project"]]["phase"]
                     print(f"{event['id']:12} {event['type']:8} {event['project']:6} {phase:9} "
                           f"head={state.head()} resources={','.join(state.resources) or '-'}")
@@ -264,7 +274,10 @@ def main():
                 print_json({"note_id": event["id"]})
             elif args.action == "status":
                 state = replay(db)
-                print_json(pilot_loop.brief(state) if args.brief else state.snapshot())
+                data = pilot_loop.brief(state) if args.brief else state.snapshot()
+                if args.brief and args.format == "text":
+                    data["head_project"] = state.projects.get(data["head"])
+                cli_views.output(args, data)
             elif args.action == "history":
                 print_json(list(history(db, args.project)))
     except (OSError, sqlite3.Error, ValueError) as error:

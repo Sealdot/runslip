@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="368" viewBox="0 0 840 368" role="img" aria-labelledby="title">
+<title id="title">Coordination time in paired simulation · Mean minutes per batch</title>
+<rect width="840" height="368" rx="14" fill="#f3f6f2"/>
+<g font-family="Inter,system-ui, sans-serif" fill="#173e36">
+<text x="24" y="38" font-size="23" font-weight="680">Coordination time in paired simulation</text>
+<rect x="24" y="56" width="16" height="12" fill="#697e78"/>
+<text x="47" y="68" font-size="15" font-weight="450">Manual workflow</text>
+<rect x="233" y="56" width="16" height="12" fill="#18745d"/>
+<text x="256" y="68" font-size="15" font-weight="450">RunSlip</text>
+<text x="540" y="68" font-size="15" font-weight="450">Mean minutes per batch</text>
+<text x="24" y="118" font-size="16" font-weight="450">Standard</text>
+<rect x="168" y="98" width="207.35" height="13" fill="#697e78"/>
+<text x="381.35" y="110" font-size="13" font-weight="450">75.40</text>
+<rect x="168" y="118" width="168.57" height="13" fill="#18745d"/>
+<text x="342.575" y="130" font-size="13" font-weight="450">61.30</text>
+<text x="24" y="177" font-size="16" font-weight="450">Busy</text>
+<rect x="168" y="157" width="512.68" height="13" fill="#697e78"/>
+<text x="686.6825" y="169" font-size="13" font-weight="450">186.43</text>
+<rect x="168" y="177" width="362.37" height="13" fill="#18745d"/>
+<text x="536.3675000000001" y="189" font-size="13" font-weight="450">131.77</text>
+<text x="24" y="236" font-size="16" font-weight="450">Small batch</text>
+<rect x="168" y="216" width="46.01" height="13" fill="#697e78"/>
+<text x="220.0075" y="228" font-size="13" font-weight="450">16.73</text>
+<rect x="168" y="236" width="46.94" height="13" fill="#18745d"/>
+<text x="220.9425" y="248" font-size="13" font-weight="450">17.07</text>
+<text x="24" y="295" font-size="16" font-weight="450">Slow entry</text>
+<rect x="168" y="275" width="207.35" height="13" fill="#697e78"/>
+<text x="381.35" y="287" font-size="13" font-weight="450">75.40</text>
+<rect x="168" y="295" width="292.08" height="13" fill="#18745d"/>
+<text x="466.0775" y="307" font-size="13" font-weight="450">106.21</text>
+<path d="M168 334h550" stroke="#7d938a"/>
+<path d="M168.0 334v5" stroke="#7d938a"/>
+<text x="164.0" y="355" font-size="13" font-weight="450">0</text>
+<path d="M305.5 334v5" stroke="#7d938a"/>
+<text x="301.5" y="355" font-size="13" font-weight="450">50</text>
+<path d="M443.0 334v5" stroke="#7d938a"/>
+<text x="439.0" y="355" font-size="13" font-weight="450">100</text>
+<path d="M580.5 334v5" stroke="#7d938a"/>
+<text x="576.5" y="355" font-size="13" font-weight="450">150</text>
+<path d="M718.0 334v5" stroke="#7d938a"/>
+<text x="714.0" y="355" font-size="13" font-weight="450">200</text>
+</g></svg>

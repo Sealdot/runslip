@@ -1,0 +1,522 @@
+{
+  "evidence": "synthetic scenario",
+  "seed": 42,
+  "scenarios": {
+    "standard": {
+      "scenario": {
+        "tasks": 12,
+        "changes_rate": 0.25,
+        "handoff_rate": 0.3,
+        "recovery_rate": 0.15,
+        "unsigned_rate": 0.1,
+        "runslip_extra_entry": 0.25
+      },
+      "minutes_per_action": {
+        "manual": {
+          "setup": 3.0,
+          "plan": 0.6,
+          "resource": 0.9,
+          "review": 1.75,
+          "handoff": 3.25,
+          "recovery": 3.0,
+          "extra_entry": 0.0
+        },
+        "runslip": {
+          "setup": 12.0,
+          "plan": 0.7,
+          "resource": 0.35,
+          "review": 0.75,
+          "handoff": 1.0,
+          "recovery": 1.25,
+          "extra_entry": 0.25
+        }
+      },
+      "batches": [
+        {
+          "actions": {
+            "setup": 1,
+            "plan": 12,
+            "resource": 15,
+            "review": 15,
+            "handoff": 10,
+            "recovery": 0,
+            "extra_entry": 97
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 82.45,
+          "runslip_minutes": 71.15,
+          "saved_minutes": 11.3,
+          "saved_minutes_per_signed_milestone": 1.0272727272727273
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 17,
+            "review": 17,
+            "handoff": 5,
+            "recovery": 0,
+            "extra_entry": 102
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 68.5,
+          "runslip_minutes": 57.599999999999994,
+          "saved_minutes": 10.900000000000002,
+          "saved_minutes_per_signed_milestone": 0.9909090909090911
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 18,
+            "review": 18,
+            "handoff": 8,
+            "recovery": 1,
+            "extra_entry": 111
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 83.9,
+          "runslip_minutes": 65.2,
+          "saved_minutes": 18.7,
+          "saved_minutes_per_signed_milestone": 1.7
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 14,
+            "review": 14,
+            "handoff": 6,
+            "recovery": 0,
+            "extra_entry": 88
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 63.8,
+          "runslip_minutes": 51.8,
+          "saved_minutes": 12.000000000000002,
+          "saved_minutes_per_signed_milestone": 1.090909090909091
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 16,
+            "review": 16,
+            "handoff": 7,
+            "recovery": 2,
+            "extra_entry": 101
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 78.35,
+          "runslip_minutes": 60.75,
+          "saved_minutes": 17.6,
+          "saved_minutes_per_signed_milestone": 1.6
+        }
+      ],
+      "summary": {
+        "signed_milestones": 55,
+        "unsigned_milestones": 5,
+        "mean_manual_minutes_per_batch": 75.4,
+        "mean_runslip_minutes_per_batch": 61.3,
+        "mean_saved_minutes_per_batch": 14.1,
+        "saved_minutes_per_signed_milestone": 1.2818181818181817,
+        "mean_recurring_saved_minutes_per_batch": 15.9,
+        "mean_workload_break_even_batches": 1,
+        "break_even_runslip_entry_minutes_first_batch": 0.3664948453608248,
+        "break_even_runslip_entry_minutes_recurring": 0.4093186372745491
+      }
+    },
+    "busy": {
+      "scenario": {
+        "tasks": 20,
+        "changes_rate": 0.45,
+        "handoff_rate": 0.65,
+        "recovery_rate": 0.35,
+        "unsigned_rate": 0.1,
+        "runslip_extra_entry": 0.25
+      },
+      "minutes_per_action": {
+        "manual": {
+          "setup": 3.0,
+          "plan": 0.6,
+          "resource": 0.9,
+          "review": 1.75,
+          "handoff": 3.25,
+          "recovery": 3.0,
+          "extra_entry": 0.0
+        },
+        "runslip": {
+          "setup": 12.0,
+          "plan": 0.7,
+          "resource": 0.35,
+          "review": 0.75,
+          "handoff": 1.0,
+          "recovery": 1.25,
+          "extra_entry": 0.25
+        }
+      },
+      "batches": [
+        {
+          "actions": {
+            "setup": 1,
+            "plan": 20,
+            "resource": 28,
+            "review": 28,
+            "handoff": 21,
+            "recovery": 12,
+            "extra_entry": 193
+          },
+          "signed_milestones": 17,
+          "unsigned_milestones": 3,
+          "manual_minutes": 193.45,
+          "runslip_minutes": 141.05,
+          "saved_minutes": 52.400000000000006,
+          "saved_minutes_per_signed_milestone": 3.0823529411764707
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 20,
+            "resource": 32,
+            "review": 32,
+            "handoff": 21,
+            "recovery": 10,
+            "extra_entry": 211
+          },
+          "signed_milestones": 18,
+          "unsigned_milestones": 2,
+          "manual_minutes": 195.05,
+          "runslip_minutes": 135.45,
+          "saved_minutes": 59.6,
+          "saved_minutes_per_signed_milestone": 3.3111111111111113
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 20,
+            "resource": 31,
+            "review": 31,
+            "handoff": 20,
+            "recovery": 8,
+            "extra_entry": 203
+          },
+          "signed_milestones": 19,
+          "unsigned_milestones": 1,
+          "manual_minutes": 183.15,
+          "runslip_minutes": 128.85,
+          "saved_minutes": 54.300000000000004,
+          "saved_minutes_per_signed_milestone": 2.8578947368421055
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 20,
+            "resource": 29,
+            "review": 29,
+            "handoff": 20,
+            "recovery": 8,
+            "extra_entry": 193
+          },
+          "signed_milestones": 20,
+          "unsigned_milestones": 0,
+          "manual_minutes": 177.85,
+          "runslip_minutes": 124.15,
+          "saved_minutes": 53.7,
+          "saved_minutes_per_signed_milestone": 2.685
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 20,
+            "resource": 31,
+            "review": 31,
+            "handoff": 18,
+            "recovery": 10,
+            "extra_entry": 203
+          },
+          "signed_milestones": 16,
+          "unsigned_milestones": 4,
+          "manual_minutes": 182.65,
+          "runslip_minutes": 129.35,
+          "saved_minutes": 53.300000000000004,
+          "saved_minutes_per_signed_milestone": 3.3312500000000003
+        }
+      ],
+      "summary": {
+        "signed_milestones": 90,
+        "unsigned_milestones": 10,
+        "mean_manual_minutes_per_batch": 186.43,
+        "mean_runslip_minutes_per_batch": 131.77,
+        "mean_saved_minutes_per_batch": 54.660000000000004,
+        "saved_minutes_per_signed_milestone": 3.0366666666666666,
+        "mean_recurring_saved_minutes_per_batch": 56.46,
+        "mean_workload_break_even_batches": 1,
+        "break_even_runslip_entry_minutes_first_batch": 0.5215025906735752,
+        "break_even_runslip_entry_minutes_recurring": 0.5314556331006979
+      }
+    },
+    "small": {
+      "scenario": {
+        "tasks": 4,
+        "changes_rate": 0.05,
+        "handoff_rate": 0.05,
+        "recovery_rate": 0.05,
+        "unsigned_rate": 0.1,
+        "runslip_extra_entry": 0.25
+      },
+      "minutes_per_action": {
+        "manual": {
+          "setup": 3.0,
+          "plan": 0.6,
+          "resource": 0.9,
+          "review": 1.75,
+          "handoff": 3.25,
+          "recovery": 3.0,
+          "extra_entry": 0.0
+        },
+        "runslip": {
+          "setup": 12.0,
+          "plan": 0.7,
+          "resource": 0.35,
+          "review": 0.75,
+          "handoff": 1.0,
+          "recovery": 1.25,
+          "extra_entry": 0.25
+        }
+      },
+      "batches": [
+        {
+          "actions": {
+            "setup": 1,
+            "plan": 4,
+            "resource": 5,
+            "review": 5,
+            "handoff": 2,
+            "recovery": 0,
+            "extra_entry": 31
+          },
+          "signed_milestones": 3,
+          "unsigned_milestones": 1,
+          "manual_minutes": 25.15,
+          "runslip_minutes": 30.05,
+          "saved_minutes": -4.9,
+          "saved_minutes_per_signed_milestone": -1.6333333333333335
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 4,
+            "resource": 4,
+            "review": 4,
+            "handoff": 1,
+            "recovery": 0,
+            "extra_entry": 25
+          },
+          "signed_milestones": 4,
+          "unsigned_milestones": 0,
+          "manual_minutes": 16.25,
+          "runslip_minutes": 14.45,
+          "saved_minutes": 1.8000000000000003,
+          "saved_minutes_per_signed_milestone": 0.45000000000000007
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 4,
+            "resource": 4,
+            "review": 4,
+            "handoff": 0,
+            "recovery": 0,
+            "extra_entry": 24
+          },
+          "signed_milestones": 3,
+          "unsigned_milestones": 1,
+          "manual_minutes": 13.0,
+          "runslip_minutes": 13.2,
+          "saved_minutes": -0.19999999999999973,
+          "saved_minutes_per_signed_milestone": -0.06666666666666658
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 4,
+            "resource": 4,
+            "review": 4,
+            "handoff": 0,
+            "recovery": 0,
+            "extra_entry": 24
+          },
+          "signed_milestones": 4,
+          "unsigned_milestones": 0,
+          "manual_minutes": 13.0,
+          "runslip_minutes": 13.2,
+          "saved_minutes": -0.19999999999999973,
+          "saved_minutes_per_signed_milestone": -0.04999999999999993
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 4,
+            "resource": 4,
+            "review": 4,
+            "handoff": 1,
+            "recovery": 0,
+            "extra_entry": 25
+          },
+          "signed_milestones": 4,
+          "unsigned_milestones": 0,
+          "manual_minutes": 16.25,
+          "runslip_minutes": 14.45,
+          "saved_minutes": 1.8000000000000003,
+          "saved_minutes_per_signed_milestone": 0.45000000000000007
+        }
+      ],
+      "summary": {
+        "signed_milestones": 18,
+        "unsigned_milestones": 2,
+        "mean_manual_minutes_per_batch": 16.73,
+        "mean_runslip_minutes_per_batch": 17.07,
+        "mean_saved_minutes_per_batch": -0.33999999999999986,
+        "saved_minutes_per_signed_milestone": -0.0944444444444444,
+        "mean_recurring_saved_minutes_per_batch": 1.4600000000000002,
+        "mean_workload_break_even_batches": 7,
+        "break_even_runslip_entry_minutes_first_batch": 0.09193548387096773,
+        "break_even_runslip_entry_minutes_recurring": 0.30658914728682174
+      }
+    },
+    "slow-entry": {
+      "scenario": {
+        "tasks": 12,
+        "changes_rate": 0.25,
+        "handoff_rate": 0.3,
+        "recovery_rate": 0.15,
+        "unsigned_rate": 0.1,
+        "runslip_extra_entry": 0.7
+      },
+      "minutes_per_action": {
+        "manual": {
+          "setup": 3.0,
+          "plan": 0.6,
+          "resource": 0.9,
+          "review": 1.75,
+          "handoff": 3.25,
+          "recovery": 3.0,
+          "extra_entry": 0.0
+        },
+        "runslip": {
+          "setup": 12.0,
+          "plan": 0.7,
+          "resource": 0.35,
+          "review": 0.75,
+          "handoff": 1.0,
+          "recovery": 1.25,
+          "extra_entry": 0.7
+        }
+      },
+      "batches": [
+        {
+          "actions": {
+            "setup": 1,
+            "plan": 12,
+            "resource": 15,
+            "review": 15,
+            "handoff": 10,
+            "recovery": 0,
+            "extra_entry": 97
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 82.45,
+          "runslip_minutes": 114.79999999999998,
+          "saved_minutes": -32.349999999999994,
+          "saved_minutes_per_signed_milestone": -2.9409090909090905
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 17,
+            "review": 17,
+            "handoff": 5,
+            "recovery": 0,
+            "extra_entry": 102
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 68.5,
+          "runslip_minutes": 103.49999999999999,
+          "saved_minutes": -34.99999999999999,
+          "saved_minutes_per_signed_milestone": -3.181818181818181
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 18,
+            "review": 18,
+            "handoff": 8,
+            "recovery": 1,
+            "extra_entry": 111
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 83.9,
+          "runslip_minutes": 115.14999999999999,
+          "saved_minutes": -31.24999999999999,
+          "saved_minutes_per_signed_milestone": -2.84090909090909
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 14,
+            "review": 14,
+            "handoff": 6,
+            "recovery": 0,
+            "extra_entry": 88
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 63.8,
+          "runslip_minutes": 91.39999999999999,
+          "saved_minutes": -27.599999999999994,
+          "saved_minutes_per_signed_milestone": -2.5090909090909084
+        },
+        {
+          "actions": {
+            "setup": 0,
+            "plan": 12,
+            "resource": 16,
+            "review": 16,
+            "handoff": 7,
+            "recovery": 2,
+            "extra_entry": 101
+          },
+          "signed_milestones": 11,
+          "unsigned_milestones": 1,
+          "manual_minutes": 78.35,
+          "runslip_minutes": 106.19999999999999,
+          "saved_minutes": -27.849999999999987,
+          "saved_minutes_per_signed_milestone": -2.531818181818181
+        }
+      ],
+      "summary": {
+        "signed_milestones": 55,
+        "unsigned_milestones": 5,
+        "mean_manual_minutes_per_batch": 75.4,
+        "mean_runslip_minutes_per_batch": 106.21,
+        "mean_saved_minutes_per_batch": -30.80999999999999,
+        "saved_minutes_per_signed_milestone": -2.80090909090909,
+        "mean_recurring_saved_minutes_per_batch": -29.00999999999999,
+        "mean_workload_break_even_batches": null,
+        "break_even_runslip_entry_minutes_first_batch": 0.3664948453608248,
+        "break_even_runslip_entry_minutes_recurring": 0.40931863727454915
+      }
+    }
+  }
+}

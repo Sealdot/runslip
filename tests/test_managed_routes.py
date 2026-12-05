@@ -12,8 +12,11 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from capabilities import digest, stamp
+import cli_views
+from capabilities import digest, stamp, utc
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -207,6 +210,118 @@ runpy.run_path(str(script),run_name='__main__')
         self.assertEqual((result["head"], result["added"]), ("birch",1))
         self.assertEqual(self.call("review-import", "-", stdin=self.answer(second))["added"], 0)
         self.call("run-plan", self.manifest, "--route", self.work/"birch-route.json", "--snapshot", self.snap, expected=2)
+
+    def test_report_evaluates_newly_committed_approval_after_opening_ledger(self):
+        args = SimpleNamespace(db=self.db, lang="en", out=None)
+        instant = [datetime.now(timezone.utc) - timedelta(days=1)]
+        connect = sqlite3.connect
+
+        def approve_before_open(*args, **kwargs):
+            self.approve()
+            instant[0] = datetime.now(timezone.utc)
+            return connect(*args, **kwargs)
+
+        with patch.object(cli_views.sqlite3, "connect", side_effect=approve_before_open), patch.object(cli_views, "datetime") as clock:
+            clock.now.side_effect = lambda tz: instant[0]
+            report = cli_views.report(args)
+        self.assertIn("Approval  active", report)
+        self.assertIn("Snapshot / approval evaluation (UTC)  " + instant[0].isoformat(), report)
+
+    def test_report_pins_sqlite_snapshot_before_concurrent_revocation(self):
+        args = SimpleNamespace(db=self.db, lang="en", out=None)
+        def revoke_at_evaluation(tz):
+            if clock.now.call_count == 1:
+                self.revoke()
+            return datetime.now(tz)
+        with closing(sqlite3.connect(self.db)) as writer:
+            self.assertEqual(writer.execute("PRAGMA journal_mode=WAL").fetchone()[0], "wal")
+            writer.execute("SELECT COUNT(*) FROM events").fetchone()
+            self.approve()
+            with patch.object(cli_views, "datetime") as clock:
+                clock.now.side_effect = revoke_at_evaluation
+                report = cli_views.report(args)
+            self.assertTrue(self.call("route-status", "atlas")["approval"]["revoked"])
+        self.assertIn("Approval  active", report)
+
+    def test_report_evaluates_approval_at_snapshot_with_exclusive_expiry(self):
+        self.approve()
+        approval = self.call("route-status", "atlas")["approval"]
+        start, end = utc(approval["approved_at"]), utc(approval["expires"])
+        args = SimpleNamespace(db=self.db, lang="en", out=None)
+        tick = timedelta(microseconds=1)
+        for instant, label in ((start-tick, "outside validity window"), (start, "active"),
+                               (end-tick, "active"), (end, "outside validity window")):
+            with patch.object(cli_views, "datetime") as clock:
+                clock.now.side_effect = [instant, end + tick]
+                report = cli_views.report(args)
+            self.assertIn("Approval  " + label, report)
+            self.assertIn("Snapshot / approval evaluation (UTC)  " + instant.isoformat(), report)
+            self.assertIn("Report generated (UTC)  " + (end + tick).isoformat(), report)
+
+    def test_human_views_distinguish_current_pending_reviewed_and_reconciled_attempts(self):
+        self.approve()
+        def views(pending, previous=None, decision=None, run=None, active=False, dispatch=None):
+            for lang in ("en", "zh"):
+                zh = lang == "zh"
+                for args in (["status", "--format", "text"], ["route-status", "atlas", "--format", "text"], ["run-report"]):
+                    with self.subTest(lang=lang, command=args[0], pending=pending, run=run):
+                        result = cli(["--db", self.db, *args, "--lang", lang], self.tmp)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        lines = [line.strip() for line in result.stdout.splitlines()]
+                        project_lines = lines
+                        if args[0] in ("status", "run-report"):
+                            start = next(i for i, line in enumerate(lines) if line.startswith("atlas  "))
+                            end = next(i for i, line in enumerate(lines) if line.startswith("birch  "))
+                            project_lines = lines[start:end]
+                        pending_line = "当前待审提交／候选  " if zh else "Pending submission / candidate  "
+                        self.assertIn(pending_line + (pending or ("无" if zh else "none")), project_lines)
+                        if run:
+                            current = ("当前运行号" if zh else "Current run ID") if active else ("最近运行号" if zh else "Last run ID")
+                            self.assertIn(f"{current}  {run}", project_lines)
+                        if previous:
+                            self.assertIn(("上次已审提交／候选  " if zh else "Last reviewed submission / candidate  ") + previous, project_lines)
+                            self.assertIn(("上次审阅决定  " if zh else "Last review decision  ") + decision[zh], project_lines)
+                            if previous != pending:
+                                self.assertNotIn(pending_line + previous, project_lines)
+                        if dispatch and args[0] != "status":
+                            key = "派单号／回执" if zh else "Dispatch / receipt"
+                            pos = lines.index(f"{key}  {run} / —")
+                            self.assertEqual(lines[pos+1], ("派单状态  " if zh else "Dispatch state  ") + dispatch[zh])
+                            self.assertEqual(lines[pos+2], ("绑定计划摘要  " if zh else "Bound plan digest  ") + digest(read(self.plan)))
+
+        def candidate(packet):
+            ctx = packet["context"]
+            return f"{ctx['submission']} / {ctx['candidate']}"
+
+        views(None)
+        first = self.call(*self.run_args)["packet"]
+        first_run = self.call("route-status", "atlas")["project"]["run"]
+        views(candidate(first), run=first_run, active=True)
+        self.call("review-import", "-", stdin=self.answer(first, "changes"))
+        changes = ("changes", "要求修改")
+        views(None, candidate(first), changes, first_run)
+        interrupt = BOOTSTRAP + """
+import fixture_adapter
+observe = fixture_adapter.observe
+def disconnect(*args, **kw):
+    if kw.get('accept'):
+        raise OSError('fixture disconnected')
+    return observe(*args, **kw)
+fixture_adapter.observe = disconnect
+runpy.run_path(str(script), run_name='__main__')
+"""
+        self.call(*self.run_args, runner=interrupt, expected=2)
+        second_run = self.call("route-status", "atlas")["project"]["run"]
+        self.assertNotEqual(second_run, first_run)
+        views(None, candidate(first), changes, second_run, active=True, dispatch=("receipt unconfirmed", "回执待核实"))
+        result = self.call("route-reconcile", "atlas", "--run", second_run, "--reason", "fixture checked")
+        self.assertFalse(result["accepted_by_receiver"])
+        views(None, candidate(first), changes, second_run, dispatch=("reconciled and closed", "已对账关闭"))
+        third = self.call(*self.run_args)["packet"]
+        views(candidate(third), candidate(first), changes)
+        self.call("review-import", "-", stdin=self.answer(third))
+        views(None, candidate(third), ("accepted", "已签收"))
+        self.assertEqual(self.status()["head"], "birch")
 
     def crash_after_accept(self):
         self.approve()

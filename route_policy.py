@@ -143,7 +143,7 @@ def evaluate_endpoint(ep, step, plan, now, *, remaining_budget=None):
     return (ordering, choice), []
 
 
-def preview(plan, snapshot, now):
+def preview(plan, snapshot, now, *, explain_alternatives=False):
     validate(plan)
     inventory(snapshot)
     require(plan["snapshot_id"] == snapshot["snapshot_id"] and plan["snapshot_digest"] == digest(snapshot),
@@ -164,7 +164,8 @@ def preview(plan, snapshot, now):
                 excluded[name] = why
             else:
                 eligible.append(choice)
-        chosen = min(eligible)[1] if eligible else None
+        eligible.sort(key=lambda item: item[0])
+        chosen = eligible[0][1] if eligible else None
         reasons = []
         if held.intersection(step["depends_on"]):
             reasons.append("dependency_on_hold")
@@ -183,6 +184,12 @@ def preview(plan, snapshot, now):
                     reasons.append("approved_effort_fallback")
         results.append(dict(step=step["id"], role=step["role"], owner=step["owner"], depends_on=step["depends_on"],
                             action=step["action"], decision=decision, selected=chosen, excluded=excluded, reason_codes=reasons))
+        if explain_alternatives:
+            results[-1]["alternatives"] = [item[1] for item in eligible[1:]] if chosen else []
+            results[-1]["remaining_minor"] = remaining
+            if chosen and len(eligible) > 1:
+                keys = ("effort", "priority", "cost", "wait", "id")
+                results[-1]["ranked_by"] = next(k for k, a, b in zip(keys, eligible[0][0], eligible[1][0]) if a != b)
     return dict(queue_id=plan["queue_id"], project_id=plan["project_id"], plan_id=plan["plan_id"], revision=plan["revision"],
                 manifest_digest=plan["manifest_digest"], boundary=plan["boundary"], budget=plan["budget"],
                 plan_digest=digest(plan), snapshot_id=snapshot["snapshot_id"], snapshot_digest=digest(snapshot),
@@ -191,12 +198,22 @@ def preview(plan, snapshot, now):
 
 def show(args):
     now = utc(args.at) if args.at else datetime.now(timezone.utc)
-    return preview(read_json(args.plan), read_json(args.snapshot), now)
+    from capabilities import has_fixture_facts
+    snapshot = read_json(args.snapshot)
+    human = args.format == "text"
+    plan = read_json(args.plan)
+    result = preview(plan, snapshot, now, explain_alternatives=human)
+    if human:
+        result["uses_fixture_facts"] = has_fixture_facts(snapshot)
+        result["accounts"] = plan["accounts"]
+    return result
 
 
 def add_commands(commands):
+    from cli_views import display_options
     p = commands.add_parser("route-preview", help="explain offline routing without opening a ledger")
     p.add_argument("plan")
     p.add_argument("--snapshot", required=True)
     p.add_argument("--at", help="fixed UTC clock for replay (preview only)")
+    display_options(p)
     p.set_defaults(offline_handler=show)

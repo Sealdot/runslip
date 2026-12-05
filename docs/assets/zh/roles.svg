@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="264" viewBox="0 0 900 264" role="img" aria-labelledby="title desc" lang="zh">
+<title id="title">每个决定由谁负责？</title><desc id="desc">GPT 定义验收条件，Codex 协调，获授权执行者实现，独立 GPT 签收。</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 8 5 1 9" fill="none" stroke="#37776e" stroke-width="1.8"/></marker></defs>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}</style>
+<rect width="900" height="264" rx="18" fill="#f3f6f2"/>
+<text x="30" y="43" font-size="27" fill="#142f2d" font-weight="700">每个决定由谁负责？</text>
+<rect x="30" y="68" width="192" height="126" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="96" font-size="18" fill="#163a35" font-weight="680">GPT</text>
+<text x="46" y="121" font-size="15" fill="#415c58" font-weight="450">明确目标</text>
+<text x="46" y="142" font-size="15" fill="#415c58" font-weight="450">写清可观察的</text>
+<text x="46" y="163" font-size="15" fill="#415c58" font-weight="450">验收条件</text>
+<rect x="248" y="68" width="192" height="126" rx="11" fill="#164c46" stroke="#bed3ca"/>
+<text x="264" y="96" font-size="18" fill="#ffffff" font-weight="680">Codex</text>
+<text x="264" y="121" font-size="15" fill="#d0eee5" font-weight="450">拆解和调度任务</text>
+<text x="264" y="142" font-size="15" fill="#d0eee5" font-weight="450">审查代码</text>
+<text x="264" y="163" font-size="15" fill="#d0eee5" font-weight="450">汇总证据</text>
+<rect x="466" y="68" width="192" height="126" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="482" y="96" font-size="18" fill="#163a35" font-weight="680">执行者</text>
+<text x="482" y="121" font-size="15" fill="#415c58" font-weight="450">实现与测试</text>
+<text x="482" y="142" font-size="15" fill="#415c58" font-weight="450">现有端为 Codex CLI</text>
+<text x="482" y="163" font-size="15" fill="#415c58" font-weight="450">Devin 待接入</text>
+<rect x="684" y="68" width="186" height="126" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="700" y="96" font-size="18" fill="#163a35" font-weight="680">独立 GPT</text>
+<text x="700" y="121" font-size="15" fill="#415c58" font-weight="450">检查冻结文件</text>
+<text x="700" y="142" font-size="15" fill="#415c58" font-weight="450">返回签收</text>
+<text x="700" y="163" font-size="15" fill="#415c58" font-weight="450">或要求修改</text>
+<path d="M222 131h23" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M440 131h23" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M658 131h23" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="30" y="232" font-size="15" fill="#304946" font-weight="450">GPT 通过文件交接。若受管计划包含规划步骤，规划与独立验收须使用不同的负责人标识。</text>
+</svg>

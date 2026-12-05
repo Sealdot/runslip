@@ -1,0 +1,57 @@
+{
+  "observed_utc": "2026-12-05T09:50:35Z",
+  "evidence": "real CLI metadata reads",
+  "provider_tasks_started": 0,
+  "codex": {
+    "version": "0.173.0-alpha.4.1",
+    "methods": {
+      "account/read": "observed",
+      "account/rateLimits/read": "observed",
+      "model/list": "observed"
+    },
+    "signed_in": true,
+    "account_type_returned": true,
+    "plan_returned": true,
+    "available_default_quota_windows": [
+      "primary"
+    ],
+    "quota_window_states": {
+      "primary": "observed",
+      "secondary": "empty"
+    },
+    "model_count_on_page": 8,
+    "more_pages": false,
+    "unreadable_model_entries": 0,
+    "models_with_incomplete_efforts": 0,
+    "reported_native_efforts": [
+      "high",
+      "low",
+      "max",
+      "medium",
+      "ultra",
+      "xhigh"
+    ]
+  },
+  "devin": {
+    "version": "3000.16.16",
+    "on_path": false,
+    "login_reported": true,
+    "families": 57,
+    "variants": 1051,
+    "variant_fields": [
+      "cost_summary",
+      "cost_tier",
+      "description",
+      "is_beta",
+      "is_new",
+      "label",
+      "max_context_tokens",
+      "max_output_tokens",
+      "model_uid"
+    ],
+    "explicit_project_trust": false,
+    "plan_verified": null,
+    "remaining_quota_verified": null,
+    "execution_or_effort_pin_verified": null
+  }
+}

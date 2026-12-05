@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="305" viewBox="0 0 900 305" role="img" aria-labelledby="title desc" lang="en">
+<title id="title">From a plan to the next project</title><desc id="desc">The managed offline path binds the plan, approval, frozen bytes and returned decision.</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 8 5 1 9" fill="none" stroke="#37776e" stroke-width="1.8"/></marker></defs>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}</style>
+<rect width="900" height="305" rx="18" fill="#f3f6f2"/>
+<text x="30" y="43" font-size="27" fill="#142f2d" font-weight="700">From a plan to the next project</text>
+<rect x="30" y="65" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="93" font-size="18" fill="#163a35" font-weight="680">Preview</text>
+<text x="46" y="118" font-size="15" fill="#415c58" font-weight="450">Inputs, scope, costs</text>
+<rect x="330" y="65" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="346" y="93" font-size="18" fill="#163a35" font-weight="680">Approve the digest</text>
+<text x="346" y="118" font-size="15" fill="#415c58" font-weight="450">Operator and expiry</text>
+<rect x="630" y="65" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="646" y="93" font-size="18" fill="#163a35" font-weight="680">Inspect frozen files</text>
+<text x="646" y="118" font-size="15" fill="#415c58" font-weight="450">Local fixture receipt</text>
+<rect x="630" y="186" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="646" y="214" font-size="18" fill="#163a35" font-weight="680">Return the resource</text>
+<text x="646" y="239" font-size="15" fill="#415c58" font-weight="450">Submit bound evidence</text>
+<rect x="330" y="186" width="240" height="80" rx="11" fill="#164c46" stroke="#bed3ca"/>
+<text x="346" y="214" font-size="18" fill="#ffffff" font-weight="680">Independent review</text>
+<text x="346" y="239" font-size="15" fill="#d0eee5" font-weight="450">Read the exact candidate</text>
+<rect x="30" y="186" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="214" font-size="18" fill="#163a35" font-weight="680">Advance the queue</text>
+<text x="46" y="239" font-size="15" fill="#415c58" font-weight="450">Only after acceptance</text>
+<path d="M270 105H327" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M570 105H627" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M750 145V183" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M630 226H573" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M330 226H273" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="30" y="291" font-size="15" fill="#304946" font-weight="450">Managed offline route · the next project needs its own approval.</text>
+</svg>

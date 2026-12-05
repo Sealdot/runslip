@@ -1,0 +1,17 @@
+{
+  "review_base": "479030d2716d1dbffb7042edc806b970de9d9bdd",
+  "seed": 42,
+  "batches_per_scenario": 5,
+  "canonical_case_digest": "d629694aca042c5ce6f991af25d875c75c097cbf8e1c8fd3cd2aeee212b0bb35",
+  "unique_plan_snapshot_clock": 29,
+  "sha256_lf": {
+    "examples/route-plan.json": "0dc779e86e3efa0ac9bbd8f6d0f2bfef9aa79ff1bfe317f073fc7b0c73d598bf",
+    "examples/capabilities.json": "fa4d108a6628ec6fce6ddd19bb648d50dadc5abe2f2243df6bc774626f038fcc",
+    "evaluation/route-cases.json": "56e935938152be7115256f53ff54b63bf19f31083664fae7a12a487a45ae7c34",
+    "capabilities.py": "727cd7840872906e87746f9b401d77e3e72d6edade5d4ff9c67b6df830a5adcb",
+    "route_policy.py": "c3cb7c265469ea6ae8a8bed012d6a30ec38eba05762810d2e7a77eb2a2449d46",
+    "evaluation/coordination_model.py": "bc4185c061e4e73419d622ec36ae500048df01f86ab51f4fdf24bed53db6b53a",
+    "evaluation/route_benchmark.py": "f18c930cc1092ccca906c64bd3c84d0c5e6683d45c72ce9b311b81f2767069e0",
+    "evaluation/baseline-v0.1.1.json": "37bfd20eeef3b74d1e16f78210419a7d9139fd1d227dde134684cb6dbe36f52f"
+  }
+}

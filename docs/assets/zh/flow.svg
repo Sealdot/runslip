@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="305" viewBox="0 0 900 305" role="img" aria-labelledby="title desc" lang="zh">
+<title id="title">从计划到下一项目</title><desc id="desc">受管离线路径将计划、审批、冻结字节和审阅决定绑定。</desc>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M1 1 8 5 1 9" fill="none" stroke="#37776e" stroke-width="1.8"/></marker></defs>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}</style>
+<rect width="900" height="305" rx="18" fill="#f3f6f2"/>
+<text x="30" y="43" font-size="27" fill="#142f2d" font-weight="700">从计划到下一项目</text>
+<rect x="30" y="65" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="93" font-size="18" fill="#163a35" font-weight="680">分工预览</text>
+<text x="46" y="118" font-size="15" fill="#415c58" font-weight="450">输入、范围、预算</text>
+<rect x="330" y="65" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="346" y="93" font-size="18" fill="#163a35" font-weight="680">批准计划摘要</text>
+<text x="346" y="118" font-size="15" fill="#415c58" font-weight="450">操作人及到期时间</text>
+<rect x="630" y="65" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="646" y="93" font-size="18" fill="#163a35" font-weight="680">检查冻结文件</text>
+<text x="646" y="118" font-size="15" fill="#415c58" font-weight="450">保存本地夹具回执</text>
+<rect x="630" y="186" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="646" y="214" font-size="18" fill="#163a35" font-weight="680">归还资源</text>
+<text x="646" y="239" font-size="15" fill="#415c58" font-weight="450">提交绑定候选的证据</text>
+<rect x="330" y="186" width="240" height="80" rx="11" fill="#164c46" stroke="#bed3ca"/>
+<text x="346" y="214" font-size="18" fill="#ffffff" font-weight="680">独立验收</text>
+<text x="346" y="239" font-size="15" fill="#d0eee5" font-weight="450">审阅本次冻结候选</text>
+<rect x="30" y="186" width="240" height="80" rx="11" fill="#ffffff" stroke="#bed3ca"/>
+<text x="46" y="214" font-size="18" fill="#163a35" font-weight="680">切换队首</text>
+<text x="46" y="239" font-size="15" fill="#415c58" font-weight="450">收到有效签收后放行</text>
+<path d="M270 105H327" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M570 105H627" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M750 145V183" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M630 226H573" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M330 226H273" fill="none" stroke="#37776e" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="30" y="291" font-size="15" fill="#304946" font-weight="450">受管离线路由 · 下一项目需要单独批准。</text>
+</svg>

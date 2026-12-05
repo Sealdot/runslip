@@ -1,0 +1,181 @@
+{
+  "schema": "runslip.product-capabilities.v1",
+  "product": "RunSlip",
+  "review_base": "479030d2716d1dbffb7042edc806b970de9d9bdd",
+  "release_line": "0.2",
+  "languages": {
+    "en": "README.md",
+    "zh-CN": "README.zh-CN.md"
+  },
+  "keywords": {
+    "en": [
+      "AI agent orchestration",
+      "Codex CLI task queue",
+      "shared iOS simulator",
+      "independent review",
+      "offline routing",
+      "local-first workflow",
+      "resource recovery"
+    ],
+    "zh-CN": [
+      "AI 编程协作",
+      "项目队列",
+      "模拟器归还",
+      "独立签收",
+      "离线路由",
+      "中断恢复"
+    ]
+  },
+  "requirements": {
+    "offline": [
+      "Python >=3.9",
+      "sqlite3"
+    ],
+    "live_codex": [
+      "POSIX",
+      "configured Codex CLI",
+      "explicit project and allowance authorization"
+    ]
+  },
+  "classifications": [
+    "real-integration",
+    "offline-verified",
+    "manual-handoff",
+    "planned"
+  ],
+  "integrations": [
+    {
+      "tool": "Codex CLI",
+      "status": "real-integration",
+      "entry": [
+        "run-plan",
+        "dispatch"
+      ],
+      "scope": "v1 POSIX execution",
+      "cost": "uses configured provider allowance",
+      "evidence": "https://github.com/Sealdot/runslip/releases/tag/v0.1.0"
+    },
+    {
+      "tool": "Codex app-server",
+      "status": "real-integration",
+      "entry": [
+        "doctor --codex-metadata"
+      ],
+      "scope": "opt-in metadata reads",
+      "methods": [
+        "account/read",
+        "account/rateLimits/read",
+        "model/list"
+      ],
+      "evidence": "evaluation/results/tool-observations.json"
+    },
+    {
+      "tool": "fixture-worker",
+      "status": "offline-verified",
+      "entry": [
+        "run-plan --route"
+      ],
+      "scope": "digest-approved local frozen-file inspection only",
+      "evidence": "tests/test_managed_routes.py"
+    },
+    {
+      "tool": "GPT / ChatGPT",
+      "status": "manual-handoff",
+      "entry": [
+        "review-export",
+        "review-import"
+      ],
+      "scope": "operator verifies identity and transfers exact candidate and independent reply",
+      "evidence": "review_packet.py"
+    },
+    {
+      "tool": "Devin CLI / Cloud",
+      "status": "planned",
+      "scope": "no RunSlip execution adapter; local metadata observed",
+      "evidence": "evaluation/results/tool-observations.json"
+    },
+    {
+      "tool": "Claude Code / Gemini CLI / Cursor / Copilot / Aider",
+      "status": "manual-handoff",
+      "scope": "operator-mediated files where supported; native execution unverified"
+    },
+    {
+      "tool": "macOS iOS simulator",
+      "status": "real-integration",
+      "scope": "macOS/Xcode host lock and observed device return; Intel iOS 26.2 unresolved",
+      "evidence": "https://github.com/Sealdot/runslip/actions/runs/47111021015"
+    }
+  ],
+  "commands": {
+    "doctor": {
+      "default_output": "json",
+      "text_locales": [
+        "en",
+        "zh"
+      ],
+      "default_io": "local PATH or supplied inventory",
+      "provider_metadata": "opt-in only"
+    },
+    "route-preview": {
+      "default_output": "json",
+      "text_locales": [
+        "en",
+        "zh"
+      ],
+      "side_effects": "none",
+      "input": "runslip.route-plan.v1",
+      "policy": "offline-1"
+    },
+    "status": {
+      "default_output": "json",
+      "text_locales": [
+        "en",
+        "zh"
+      ]
+    },
+    "route-status": {
+      "default_output": "json",
+      "text_locales": [
+        "en",
+        "zh"
+      ],
+      "ledger": "managed, read-only"
+    },
+    "run-report": {
+      "default_output": "text",
+      "text_locales": [
+        "en",
+        "zh"
+      ],
+      "ledger": "existing, read-only",
+      "file_policy": "create new only"
+    },
+    "plan-draft": {
+      "output": "runslip.plan-draft.v1",
+      "scope": "free-text request with explicit fields, human review required",
+      "dispatch": false
+    }
+  },
+  "safety": {
+    "managed_execution_modes": [
+      "fixture-worker",
+      "manual-packet"
+    ],
+    "second_live_executor_verified": false,
+    "managed_worker_receipt_advances_head": false,
+    "review_identity": "verified by the local operator when importing a decision",
+    "unknown_ownership": "hold and reconcile original run",
+    "resource_release_advances_head": false
+  },
+  "evidence": {
+    "offline": "evaluation/results/report.en.md",
+    "real_tools": "evaluation/results/tool-observations.json",
+    "human_pilot_n": 0,
+    "first_use_targets_seconds": [
+      30,
+      120,
+      600
+    ],
+    "first_use_measured": false
+  }
+}

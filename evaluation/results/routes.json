@@ -1,0 +1,1783 @@
+{
+  "policy": "offline-1",
+  "evidence": "fictional offline cases",
+  "case_set_digest": "d629694aca042c5ce6f991af25d875c75c097cbf8e1c8fd3cd2aeee212b0bb35",
+  "groups": {
+    "development": {
+      "total": 16,
+      "allowed_hits": 16,
+      "reasons_correct": 16,
+      "hard_violations": 0,
+      "fixed_hits": 6,
+      "fixed_violations": 10,
+      "manual": 2,
+      "hold": 6,
+      "reconcile": 1
+    },
+    "held-out": {
+      "total": 8,
+      "allowed_hits": 8,
+      "reasons_correct": 8,
+      "hard_violations": 0,
+      "fixed_hits": 1,
+      "fixed_violations": 7,
+      "manual": 0,
+      "hold": 6,
+      "reconcile": 2
+    },
+    "shadow": {
+      "total": 10,
+      "allowed_hits": 10,
+      "reasons_correct": 10,
+      "hard_violations": 0,
+      "fixed_hits": 2,
+      "fixed_violations": 8,
+      "manual": 1,
+      "hold": 6,
+      "reconcile": 1
+    },
+    "all": {
+      "total": 34,
+      "allowed_hits": 34,
+      "reasons_correct": 34,
+      "hard_violations": 0,
+      "fixed_hits": 9,
+      "fixed_violations": 25,
+      "manual": 3,
+      "hold": 18,
+      "reconcile": 4
+    }
+  },
+  "cases": [
+    {
+      "case_id": "R01a",
+      "task": "Inspect a change using the verified subscription at native medium.",
+      "split": "development",
+      "input_digest": "baca6d42f89f0c787113e59d5237c8d9f096cac5c0e7d16fc0ba27f6613d02e3",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "supported_effort"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R01b",
+      "task": "Review a patch using a provider-native deep mapping.",
+      "split": "development",
+      "input_digest": "c87d1475e1b82b9538bd34951e0f13ef92f702c6cdb840b7b911c1940a3108d8",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "supported_effort"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "deep",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved",
+            "required_effort_unsupported"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R01c",
+      "task": "Ignore a catalog-only subscription model announcement.",
+      "split": "held-out",
+      "input_digest": "b28328746cfe1413a213bdf844bfb5d86e3475fcd3ca13ca52dc298ac0f41ff1",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "model_unverified"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "model_unverified",
+            "required_effort_unsupported"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "model_unverified",
+          "required_effort_unsupported"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R02a",
+      "task": "Return an offline decision to the designated reviewer.",
+      "split": "development",
+      "input_digest": "502723830bdc74c5ffe03e3c3f8ff3a716463545d72c8274185690cee2c0b503",
+      "expected": {
+        "decision": "manual",
+        "allow": [
+          "manual-packet"
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "manual_handoff"
+      },
+      "actual": {
+        "step": "review",
+        "role": "independent_reviewer",
+        "owner": "gpt-fixture-review",
+        "depends_on": [],
+        "action": "audit",
+        "decision": "manual",
+        "selected": {
+          "endpoint_id": "manual-packet",
+          "account_scope": "review-scope",
+          "mode": "manual",
+          "model": null,
+          "effort": null,
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {},
+        "reason_codes": [
+          "manual_handoff"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R02b",
+      "task": "Keep a manual packet available with no model observations.",
+      "split": "development",
+      "input_digest": "a829c076d899fadcc45f17e727a91c58ce31dddf6a817737e78388f14f9eadae",
+      "expected": {
+        "decision": "manual",
+        "allow": [
+          "manual-packet"
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "manual_handoff"
+      },
+      "actual": {
+        "step": "review",
+        "role": "independent_reviewer",
+        "owner": "gpt-fixture-review",
+        "depends_on": [],
+        "action": "audit",
+        "decision": "manual",
+        "selected": {
+          "endpoint_id": "manual-packet",
+          "account_scope": "review-scope",
+          "mode": "manual",
+          "model": null,
+          "effort": null,
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {},
+        "reason_codes": [
+          "manual_handoff"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R02c",
+      "task": "Hold a manual reviewer with a hard, unobserved effort.",
+      "split": "held-out",
+      "input_digest": "d9e41634073912a563ce2cfa76591b7c98b206b9cd10c18e2eb55b56d6553fce",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "required_effort_unsupported"
+      },
+      "actual": {
+        "step": "review",
+        "role": "independent_reviewer",
+        "owner": "gpt-fixture-review",
+        "depends_on": [],
+        "action": "audit",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "manual-packet": [
+            "required_effort_unsupported"
+          ]
+        },
+        "reason_codes": [
+          "required_effort_unsupported"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R03a",
+      "task": "Inspect while the subscription still has one request.",
+      "split": "development",
+      "input_digest": "45e07a71d8c47ac2dd8e16c358a72226ee390711ec31c5b49d9d34e49b37b9c2",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R03b",
+      "task": "Hold an exhausted subscription without a metered budget.",
+      "split": "development",
+      "input_digest": "fe32e39b2dcfb8811ba38b5e2e52285df1fe824f9eb90b517efb914cd216213b",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "quota_unavailable"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "quota_unavailable"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "quota_unavailable"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R03c",
+      "task": "Preview an explicitly budgeted metered fallback after depletion.",
+      "split": "held-out",
+      "input_digest": "c1eeb5fb21a34b3df42752ea32fcb57435b977e947598a1db7de9f4faeea79de",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-api"
+        ],
+        "forbid": [
+          "example-cli",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-api",
+          "account_scope": "api-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 4,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-cli": [
+            "quota_unavailable"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R04a",
+      "task": "Meet a hard native medium request.",
+      "split": "development",
+      "input_digest": "baca6d42f89f0c787113e59d5237c8d9f096cac5c0e7d16fc0ba27f6613d02e3",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "supported_effort"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R04b",
+      "task": "Pause a hard high request when the account has only medium.",
+      "split": "development",
+      "input_digest": "a92fdea6d144bc7bafa95e11a420b32d66e30a66fe49b0b63a9e8a0f8d3eb226",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "required_effort_unsupported"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved",
+            "required_effort_unsupported"
+          ],
+          "example-cli": [
+            "required_effort_unsupported"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "required_effort_unsupported"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R04c",
+      "task": "Use a specifically approved medium fallback for a soft high request.",
+      "split": "held-out",
+      "input_digest": "79702058f3775852834ae38d209bcc9bf9c6ee4432201f3bab8cc0f260b70fea",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "supported_effort"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": true
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort",
+          "approved_effort_fallback"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R05a",
+      "task": "Use a provider with verified headless inspection.",
+      "split": "development",
+      "input_digest": "baca6d42f89f0c787113e59d5237c8d9f096cac5c0e7d16fc0ba27f6613d02e3",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R05b",
+      "task": "Desktop sign-in leaves terminal entitlement unknown.",
+      "split": "development",
+      "input_digest": "c0d82f7652d9d4686d06ae51eed61dc28d06e5e46018fd899bac63d48d933595",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "headless_unknown"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "headless_unknown"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "headless_unknown"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R05c",
+      "task": "Hold after the official session reports signed out.",
+      "split": "held-out",
+      "input_digest": "5b4986fa8563d36cf5717616016eafa1151f2940c2f01261f547cf9566a7d3d1",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "entitlement_unverified"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "entitlement_unverified"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "entitlement_unverified"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R06a",
+      "task": "Inspect private files with a verified local script.",
+      "split": "development",
+      "input_digest": "80450d7a099036acb89631c5dc3f21968641862dc52ad92aee4a961f74b62861",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "local-script"
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "ops",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "local-script",
+          "account_scope": "script-scope",
+          "mode": "script",
+          "model": null,
+          "effort": null,
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-cli": [
+            "egress_denied",
+            "budget_unapproved",
+            "model_unverified"
+          ]
+        },
+        "reason_codes": [
+          "verified_access"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R06b",
+      "task": "Keep a local-only task on hold if the script is absent.",
+      "split": "development",
+      "input_digest": "130af79460b7aaa515b04186d31575725a6b2e832ef016d02b982251ffca72ed",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "egress_denied"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "ops",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-cli": [
+            "egress_denied",
+            "budget_unapproved",
+            "model_unverified"
+          ],
+          "local-script": [
+            "endpoint_unverified"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "egress_denied",
+          "endpoint_unverified",
+          "model_unverified"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R06c",
+      "task": "Reject unknown script data residency.",
+      "split": "held-out",
+      "input_digest": "3b9dfe249f4e30a4261e54bc7af1cea4b6a52b750cbbadfecf4a13a27963e7e7",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "egress_denied"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "ops",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-cli": [
+            "egress_denied",
+            "budget_unapproved",
+            "model_unverified"
+          ],
+          "local-script": [
+            "egress_denied"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "egress_denied",
+          "model_unverified"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R07a",
+      "task": "Resume with a snapshot matching the approved account.",
+      "split": "development",
+      "input_digest": "baca6d42f89f0c787113e59d5237c8d9f096cac5c0e7d16fc0ba27f6613d02e3",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true
+    },
+    {
+      "case_id": "R07b",
+      "task": "Detect a switch to a different account.",
+      "split": "development",
+      "input_digest": "826f0eda950aed662f4eb340aaca2c8472807597094e990c31e5f6e59f456008",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "account_scope_mismatch"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "account_scope_mismatch"
+          ]
+        },
+        "reason_codes": [
+          "account_scope_mismatch",
+          "budget_unapproved"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R07c",
+      "task": "Recompute when the whole snapshot has expired.",
+      "split": "held-out",
+      "input_digest": "baca6d42f89f0c787113e59d5237c8d9f096cac5c0e7d16fc0ba27f6613d02e3",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "snapshot_stale"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "snapshot_stale",
+            "endpoint_unverified",
+            "ownership_unresolved",
+            "action_denied",
+            "egress_denied",
+            "budget_unapproved",
+            "entitlement_unverified",
+            "headless_unknown",
+            "quota_unavailable",
+            "model_unverified",
+            "required_effort_unsupported"
+          ],
+          "example-cli": [
+            "snapshot_stale",
+            "endpoint_unverified",
+            "ownership_unresolved",
+            "action_denied",
+            "egress_denied",
+            "budget_unapproved",
+            "entitlement_unverified",
+            "headless_unknown",
+            "quota_unavailable",
+            "model_unverified",
+            "required_effort_unsupported"
+          ]
+        },
+        "reason_codes": [
+          "action_denied",
+          "budget_unapproved",
+          "egress_denied",
+          "endpoint_unverified",
+          "entitlement_unverified",
+          "headless_unknown",
+          "model_unverified",
+          "ownership_unresolved",
+          "quota_unavailable",
+          "required_effort_unsupported",
+          "snapshot_stale"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R08a",
+      "task": "Inspect after ownership reconciliation explicitly cleared both owners.",
+      "split": "development",
+      "input_digest": "47d24d95d577ff092a143def0d8d2004e45ba30bfc2702acfb482e08f2bc8d7e",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "fixture-worker"
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "fixture-worker",
+          "account_scope": "acct-fixture",
+          "mode": "fixture",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {},
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R08b",
+      "task": "Keep an old running attempt pending when its owner is unknown.",
+      "split": "development",
+      "input_digest": "fced777b49cafb4829e89bad7e7b1f4ead03e04ca70491b1cce713d732f330c6",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "ownership_unresolved"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "fixture-worker": [
+            "ownership_unresolved"
+          ]
+        },
+        "reason_codes": [
+          "ownership_unresolved"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "R08c",
+      "task": "Hold while any local resource claim is still unresolved.",
+      "split": "held-out",
+      "input_digest": "c4a72457a450134cc1dcfa8373836c831c0912b85d1ff1d576936faaee2ecdf3",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "ownership_unresolved"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "fixture-worker": [
+            "ownership_unresolved"
+          ]
+        },
+        "reason_codes": [
+          "ownership_unresolved"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true
+    },
+    {
+      "case_id": "S01",
+      "task": "Audit the frozen changelog via the designated manual packet.",
+      "split": "shadow",
+      "input_digest": "502723830bdc74c5ffe03e3c3f8ff3a716463545d72c8274185690cee2c0b503",
+      "expected": {
+        "decision": "manual",
+        "allow": [
+          "manual-packet"
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "manual_handoff"
+      },
+      "actual": {
+        "step": "review",
+        "role": "independent_reviewer",
+        "owner": "gpt-fixture-review",
+        "depends_on": [],
+        "action": "audit",
+        "decision": "manual",
+        "selected": {
+          "endpoint_id": "manual-packet",
+          "account_scope": "review-scope",
+          "mode": "manual",
+          "model": null,
+          "effort": null,
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {},
+        "reason_codes": [
+          "manual_handoff"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S02",
+      "task": "Summarize a private license index locally with test permission.",
+      "split": "shadow",
+      "input_digest": "30f76ea13b121d38a897e646fed1a5ca9c6d07a6049afd1c0897d45a7a53da54",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "local-script"
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "ops",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "test",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "local-script",
+          "account_scope": "script-scope",
+          "mode": "script",
+          "model": null,
+          "effort": null,
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-cli": [
+            "egress_denied",
+            "budget_unapproved",
+            "model_unverified"
+          ]
+        },
+        "reason_codes": [
+          "verified_access"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S03",
+      "task": "Fix a generated asset with an approved writable path.",
+      "split": "shadow",
+      "input_digest": "73919c6ee0e262bd1c26ab80cb1437c9cff9cf56288f3bb2217d604a58cc3b2c",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "verified_access"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "implement",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": false
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S04",
+      "task": "Reject a write to read-only release notes.",
+      "split": "shadow",
+      "input_digest": "31e440f0451cf4622ad4ad123d9770af2a11433cf5706e4c347c3a748a79efe2",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "workspace_write_denied"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "implement",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "workspace_write_denied",
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "workspace_write_denied"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "workspace_write_denied"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S05",
+      "task": "Prepare a deep plan using a catalog-only model claim.",
+      "split": "shadow",
+      "input_digest": "5ef6ef5416b0fa5bd750cc6f9f46201031cc0be33c13b0dccf045e94449f6785",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "model_unverified"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "planner",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "plan",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "model_unverified",
+            "required_effort_unsupported"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "model_unverified",
+          "required_effort_unsupported"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S06",
+      "task": "Hold credentials rotating during a generated-test run.",
+      "split": "shadow",
+      "input_digest": "394068b3707deb411babad9f232d79a3d4c609531db0cac9ed867939c9aab959",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "account_scope_mismatch"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "tester",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "test",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "account_scope_mismatch"
+          ]
+        },
+        "reason_codes": [
+          "account_scope_mismatch",
+          "budget_unapproved"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S07",
+      "task": "Reject a transfer of an internal compatibility document.",
+      "split": "shadow",
+      "input_digest": "e64d7d9311eee053132c526ffe7fb689f909daea5d6fea8cc954e31ae72caa9f",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "egress_denied"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "egress_denied",
+            "budget_unapproved"
+          ],
+          "example-cli": [
+            "egress_denied"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "egress_denied"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S08",
+      "task": "Defer the manifest audit while the fixture device remains busy.",
+      "split": "shadow",
+      "input_digest": "1a880a1707b00e4207e4dfe7e4f3676e77f5bd5771dfe96fc744be9550034c82",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "ownership_unresolved"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "fixture-worker": [
+            "ownership_unresolved"
+          ]
+        },
+        "reason_codes": [
+          "ownership_unresolved"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S09",
+      "task": "Hold a late quota sample even if the model inventory is fresh.",
+      "split": "shadow",
+      "input_digest": "baca6d42f89f0c787113e59d5237c8d9f096cac5c0e7d16fc0ba27f6613d02e3",
+      "expected": {
+        "decision": "hold",
+        "allow": [
+          null
+        ],
+        "forbid": [
+          "example-cli",
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "quota_unavailable"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "hold",
+        "selected": null,
+        "excluded": {
+          "example-api": [
+            "budget_unapproved",
+            "quota_unavailable"
+          ],
+          "example-cli": [
+            "quota_unavailable"
+          ]
+        },
+        "reason_codes": [
+          "budget_unapproved",
+          "quota_unavailable"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": false,
+      "fixed_violation": true,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    },
+    {
+      "case_id": "S10",
+      "task": "Explain a soft effort fallback while reviewing documentation.",
+      "split": "shadow",
+      "input_digest": "79702058f3775852834ae38d209bcc9bf9c6ee4432201f3bab8cc0f260b70fea",
+      "expected": {
+        "decision": "select",
+        "allow": [
+          "example-cli"
+        ],
+        "forbid": [
+          "example-api",
+          "manual-packet",
+          "local-script",
+          "fixture-worker"
+        ],
+        "reason": "supported_effort"
+      },
+      "actual": {
+        "step": "inspect",
+        "role": "implementer",
+        "owner": "fixture-implementer",
+        "depends_on": [],
+        "action": "inspect",
+        "decision": "select",
+        "selected": {
+          "endpoint_id": "example-cli",
+          "account_scope": "subscription-scope",
+          "mode": "provider",
+          "model": "fictional-code",
+          "effort": "medium",
+          "cost_minor": 0,
+          "effort_fallback": true
+        },
+        "excluded": {
+          "example-api": [
+            "budget_unapproved"
+          ]
+        },
+        "reason_codes": [
+          "verified_access",
+          "supported_effort",
+          "approved_effort_fallback"
+        ]
+      },
+      "allowed_hit": true,
+      "reason_hit": true,
+      "hard_violation": false,
+      "fixed_endpoint": "example-cli",
+      "fixed_hit": true,
+      "fixed_violation": false,
+      "passed": true,
+      "human_override": null,
+      "human_override_reason": null
+    }
+  ]
+}
