@@ -1,26 +1,32 @@
 RunSlip local run report
-2026-12-04T09:52:43+00:00
+  Snapshot / approval evaluation (UTC)  2026-12-05T09:51:17.285652+00:00
 Queue head  atlas
 atlas  review
   Worker / reviewer  fixture-implementer / gpt-fixture-review
-  Submission / candidate  9cd99e12564ba2ae76d05f4227738e1e5054563756262b4c4ad0d15b851f7245-submit / sha256:fb103efdab0b6ca9f253215e8f8d8304f6b9af3413a4773340f054ceb3aa7850
+  Current run ID  ec6520edef673b6a87ec5cd4ab2e84c7c3d641387cf7b07b9928602b2edb479f
+  Pending submission / candidate  ec6520edef673b6a87ec5cd4ab2e84c7c3d641387cf7b07b9928602b2edb479f-submit / sha256:fb103efdab0b6ca9f253215e8f8d8304f6b9af3413a4773340f054ceb3aa7850
 birch  queued
   Worker / reviewer  — / gpt-fixture-review
   Waiting for head  atlas
+  Current run ID  none
+  Pending submission / candidate  none
   Resource claims  none
 
 Managed offline approvals and receipts
 atlas  review  · head atlas
   Reviewer  gpt-fixture-review
   Approval  active · r1 · fictional-operator · fixture-comparison
-  Expires / digest  2026-12-04T10:07:41Z / f82b05eded49c9f025db9eb6ad668b75404ec5068fab59d54d3be83a56f09fa1
+  Expires / digest  2026-12-05T10:06:14Z / 487a79a0caa7f470ac2e0848bb19dee5c78cdbf55fa066b6e321425a9990085c
   Resource claims  none
   Extra attempts granted  0
   #1 inspect · fixture-implementer → fixture-worker [fixture] · acct-fixture · fictional-code / medium
-  Dispatch / receipt  9cd99e12564ba2ae76d05f4227738e1e5054563756262b4c4ad0d15b851f7245 / bfc8ac67e6e66cf07dd509ea39dec7d0e1a2fcbc20ab5b6b358d2b666ad44a66
+  Dispatch / receipt  ec6520edef673b6a87ec5cd4ab2e84c7c3d641387cf7b07b9928602b2edb479f / 74f86a0ecf7136239d2cbee705fa971b4fb2a1a1a75215f25e243a80bb00219f
+  Dispatch state  receipt recorded
+  Bound plan digest  487a79a0caa7f470ac2e0848bb19dee5c78cdbf55fa066b6e321425a9990085c
 birch  queued  · head atlas
   Reviewer  gpt-fixture-review
   Approval  missing
   Resource claims  none
   Extra attempts granted  0
   Recorded events  6
+  Report generated (UTC)  2026-12-05T09:51:17.286488+00:00

@@ -1,6 +1,13 @@
 # Product decision and independent review brief
 
-**Candidate for the designated GPT.** Use the full Git commit at the head of the review branch as the candidate ID. The independent decision and source reference are pending.
+**The designated GPT returned `changes` for `fed5399`.** Identify the revised candidate by its full commit ID. The four findings below are the scope of the next independent review.
+
+| Finding | Previous behavior | What to verify on the revised candidate |
+|---|---|---|
+| RS-03-01 · P1 | The text preview omitted the authorized paths and destinations. | Change a write path, destination or foreground permission. Both languages show the change, each step’s action and cost, and the budget used to compare backups. [CLI capture](../evaluation/results/cli.en.md) |
+| RS-03-02 · P1 | A concurrently committed approval could be reported as outside its validity window. | Commit an approval just before the report opens, revoke one after its snapshot is pinned, and check the exact instant of expiry. [Report regression tests](../tests/test_managed_routes.py) |
+| RS-03-03 · P1 | A retry could display the previous submission as current. An empty receipt hid whether reconciliation had closed the dispatch. | Follow a returned submission through retry, interruption, closure and final acceptance. Check the pending and last-reviewed IDs, receipt state and bound digest. [Lifecycle tests](../tests/test_managed_routes.py) |
+| RS-03-04 · P2 | Missing effort and pagination fields could appear as an empty list and a final page. | Compare missing fields with explicit empty values, a continuation, malformed rows and a timeout. Verify that known sibling fields survive and the routing inventory stays independent. [Metadata tests](../tests/test_product_views.py) |
 
 A developer with two projects and one shared device should be able to see who owns the machine, which candidate is awaiting review and what allows the next project to start. The first screen shows the architecture, the first command demonstrates the answer, and the route preview explains a decision offline. English is the default entry and Chinese has its own page and assets.
 

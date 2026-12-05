@@ -1,19 +1,26 @@
 RunSlip local regression record
 Review base 479030d2716d1dbffb7042edc806b970de9d9bdd
-Tested CLI commit 1c5a275f8fac3f8495967fed18c06eeacb18da0e
-macOS arm64 / Python 3.9.6 / 2026-12-04 UTC
-Historical reference dddaa439efa7b04ad6a5fdd47ce3c6d4bdf4bfe9 (v0.1.1)
+Previous review candidate fed5399a12a5cea4a218166a773151f4e2459307
+Tested implementation and tests ed535e67efd560760916f8e47ae52b0e150c5b16
+macOS arm64 / Python 3.9.6 / 2026-12-05 UTC
+Historical client dddaa439efa7b04ad6a5fdd47ce3c6d4bdf4bfe9 (v0.1.1)
 
 Command in each source checkout
-RUNSLIP_V1_REFERENCE=/path/to/v0.1.1 python3 -S -m unittest discover -s tests -v
+RUNSLIP_V1_REFERENCE=/path/to/v0.1.1 python3 -B -S -m unittest discover -s tests -v
 
 Review baseline
 ----------------------------------------------------------------------
-Ran 89 tests in 33.435s
+Ran 89 tests in 36.895s
 
 OK
 
-Candidate
+Previous review candidate
+----------------------------------------------------------------------
+Ran 94 tests in 37.719s
+
+OK
+
+Revised candidate
 test_queue_acceptance_contract (test_baseline.BaselineTests) ... ok
 test_seeded_simulation_including_reversals (test_baseline.BaselineTests) ... ok
 test_authoritative_and_declared_conflicts_preserve_both_sources (test_capabilities.CapabilityTests) ... ok
@@ -56,6 +63,7 @@ test_crash_after_external_acceptance_resumes_same_identity (test_managed_routes.
 test_enrollment_is_idempotent_and_rejects_unresolved_legacy_work (test_managed_routes.ManagedCLI) ... ok
 test_frozen_evidence_and_revocation_block_signoff (test_managed_routes.ManagedCLI) ... ok
 test_frozen_v011_binary_and_preexisting_ledger_packet (test_managed_routes.ManagedCLI) ... ok
+test_human_views_distinguish_current_pending_reviewed_and_reconciled_attempts (test_managed_routes.ManagedCLI) ... ok
 test_interrupted_enrollment_can_retry_with_existing_v1_queue_identity (test_managed_routes.ManagedCLI) ... ok
 test_managed_attempt_grant_is_explicit_revision_bound_and_single_use (test_managed_routes.ManagedCLI) ... ok
 test_missing_candidate_cannot_generate_a_success_receipt (test_managed_routes.ManagedCLI) ... ok
@@ -64,6 +72,9 @@ test_missing_receiver_holds_claim_until_authoritative_reconciliation (test_manag
 test_parallel_processes_accept_once_release_device_then_wait_for_current_reviewer (test_managed_routes.ManagedCLI) ... ok
 test_preview_and_doctor_never_open_db_network_process_or_file_for_writing (test_managed_routes.ManagedCLI) ... ok
 test_raw_events_bare_manifest_direct_dispatch_and_device_cannot_bypass_policy (test_managed_routes.ManagedCLI) ... ok
+test_report_evaluates_approval_at_snapshot_with_exclusive_expiry (test_managed_routes.ManagedCLI) ... ok
+test_report_evaluates_newly_committed_approval_after_opening_ledger (test_managed_routes.ManagedCLI) ... ok
+test_report_pins_sqlite_snapshot_before_concurrent_revocation (test_managed_routes.ManagedCLI) ... ok
 test_retirement_and_recovery_preserve_history_and_legacy_readability (test_managed_routes.ManagedCLI) ... ok
 test_transient_disconnect_and_429_leave_a_single_pending_intent (test_managed_routes.ManagedCLI) ... ok
 test_unapproved_tampered_revoked_and_expired_requests_never_dispatch (test_managed_routes.ManagedCLI) ... ok
@@ -73,8 +84,12 @@ test_invalid_paths_and_manifest_changes_are_rejected (test_pilot_loop.PilotLoopT
 test_missing_candidate_requires_explicit_retry_and_does_not_submit (test_pilot_loop.PilotLoopTests) ... ok
 test_rejected_candidate_requires_fresh_review_before_b_dispatches (test_pilot_loop.PilotLoopTests) ... ok
 test_timeout_requires_explicit_recovery_before_resuming (test_pilot_loop.PilotLoopTests) ... ok
+test_bilingual_preview_exposes_changed_authority_and_step_budget (test_product_views.ProductViews) ... ok
+test_catalog_and_quota_preserve_unknown_empty_and_partial_observations (test_product_views.ProductViews) ... ok
 test_draft_never_registers_or_executes_a_request (test_product_views.ProductViews) ... ok
+test_metadata_method_error_and_timeout_preserve_successful_sibling (test_product_views.ProductViews) ... ok
 test_metadata_only_protocol_and_projection (test_product_views.ProductViews) ... ok
+test_opt_in_metadata_does_not_change_routing_facts (test_product_views.ProductViews) ... ok
 test_preview_explains_rank_and_exclusions_without_changing_machine_result (test_product_views.ProductViews) ... ok
 test_readonly_export_on_old_and_managed_ledgers (test_product_views.ProductViews) ... ok
 test_snapshot_clock_and_offline_default (test_product_views.ProductViews) ... ok
@@ -110,6 +125,6 @@ test_timeout_of_shutdown_command_can_be_resolved_by_observation (test_sim_resour
 test_unconfirmed_return_reports_both_readiness_and_return_failure (test_sim_resource.SimTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 94 tests in 33.741s
+Ran 102 tests in 47.119s
 
 OK

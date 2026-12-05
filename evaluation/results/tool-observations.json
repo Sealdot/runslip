@@ -1,5 +1,5 @@
 {
-  "observed_utc": "2026-12-04T09:54:13Z",
+  "observed_utc": "2026-12-05T09:50:35Z",
   "evidence": "real CLI metadata reads",
   "provider_tasks_started": 0,
   "codex": {
@@ -15,8 +15,14 @@
     "available_default_quota_windows": [
       "primary"
     ],
+    "quota_window_states": {
+      "primary": "observed",
+      "secondary": "empty"
+    },
     "model_count_on_page": 8,
     "more_pages": false,
+    "unreadable_model_entries": 0,
+    "models_with_incomplete_efforts": 0,
     "reported_native_efforts": [
       "high",
       "low",
@@ -31,7 +37,7 @@
     "on_path": false,
     "login_reported": true,
     "families": 57,
-    "variants": 796,
+    "variants": 1051,
     "variant_fields": [
       "cost_summary",
       "cost_tier",

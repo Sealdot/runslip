@@ -11,7 +11,7 @@ Both checkouts read the same inputs. Default JSON stdout matched byte for byte o
 {
   "inventory": {
     "schema": "runslip.inventory.v1",
-    "snapshot_id": "example-e32b47ef26039ea3",
+    "snapshot_id": "example-97195ba4b0cf8cd6",
     "endpoints": [
       {
         "schema": "runslip.capability.v1",
@@ -21,7 +21,7 @@ Both checkouts read the same inputs. Default JSON stdout matched byte for byte o
 Candidate · text
 
 ```text
-Tool inventory · example-e32b47ef26039ea3
+Tool inventory · example-97195ba4b0cf8cd6
 Includes fictional observations
 fixture-worker  [fixture]
   Account scope  acct-fixture
@@ -53,20 +53,33 @@ Candidate · text
 Route preview · atlas · READY
 Offline replay with fictional capability facts
 inspect  SELECT  fixture-implementer (implementer)
+  Action  inspect
   Depends on  none
-  Endpoint · account · model / effort  fixture-worker [fixture] · acct-fixture · fictional-code / medium
+  Endpoint · account · model / effort  fixture-worker [fixture] · acct-fixture · fictional-code / medium · cost 0 USD (minor units)
   Reason  access checks passed, native effort available
   First advantage over backup  endpoint priority
-  Alternates  example-cli [provider] · subscription-scope · fictional-code / medium
+  Alternates  example-cli [provider] · subscription-scope · fictional-code / medium · cost 0 USD (minor units)
+  Budget entering this step (minor units)  0 USD
+  Backup scope  comparison for this step only. Switching requires plan approval.
   Excluded  example-api (data destination outside scope, billing or cost outside approval)
 review  MANUAL  gpt-fixture-review (independent_reviewer)
+  Action  audit
   Depends on  inspect
-  Endpoint · account · model / effort  manual-packet [manual] · review-scope · — / —
+  Endpoint · account · model / effort  manual-packet [manual] · review-scope · — / — · cost 0 USD (minor units)
   Reason  send the review packet
   Alternates  none
   Excluded  none
-  Budget (minor units)  0 / 0 USD · local, subscription
+  Workspace  atlas
+  Allowed reads  candidate.txt
+  Allowed writes  none
+  Allowed actions  inspect, audit
+  Allowed destinations  provider.example
+  Local only  no
+  Foreground allowed  no
+  Ownership  clear
+  Account scopes  fixture-worker → acct-fixture, manual-packet → review-scope, local-script → script-scope, example-cli → subscription-scope, example-api → api-scope
   Requested resources  fixture-device
+  Budget (minor units)  0 / 0 USD · local, subscription
   Approval  preview only
   Plan digest  1dc78acab4782b84330c5a2ca54b9eca79ebb747543464d2406ca969f6387211
 ```
@@ -91,6 +104,8 @@ Candidate · text
 ```text
 Queue head  birch
   Phase / owner  working / codex
+  Current run ID  birch-r1
+  Pending submission / candidate  none
   Queued  none
   Accepted  atlas
   Resource claims  none
@@ -102,7 +117,7 @@ Queue head  birch
 
 ```json
 {
-  "queue_id": "4f662602c1bc4a298f19db59caf62a40",
+  "queue_id": "43b5872515ce49c0ad4f076e90fd472d",
   "head": "atlas",
   "project": {
     "phase": "queued",
@@ -116,8 +131,10 @@ Candidate · text
 ```text
 atlas  queued  · head atlas
   Reviewer  gpt-fixture-review
+  Current run ID  none
+  Pending submission / candidate  none
   Approval  active · r1 · fictional-operator · fixture-comparison
-  Expires / digest  2026-12-04T10:07:41Z / f82b05eded49c9f025db9eb6ad668b75404ec5068fab59d54d3be83a56f09fa1
+  Expires / digest  2026-12-05T10:06:14Z / 487a79a0caa7f470ac2e0848bb19dee5c78cdbf55fa066b6e321425a9990085c
   Resource claims  none
   Extra attempts granted  0
 ```

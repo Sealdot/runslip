@@ -22,11 +22,15 @@ python3 runqueue.py --db practice/queue.sqlite3 route-status atlas --format text
 python3 runqueue.py route-preview practice/atlas-route.json --snapshot practice/capabilities.json --format text --lang zh
 ```
 
-检查计划、操作者、有效期、零费用和只读范围后，按操作说明显式批准虚构任务。执行端检查冻结字节并产生回执。队首进入待审，资源已归还。用 `run-report --lang zh --out practice-report.txt` 导出账本当时的队首、审阅者、候选、资源、批准与派单回执。重复导出请使用新文件名。[逐步批准与恢复](managed-routes.md) · [本次实际导出](../evaluation/results/run-report.zh.txt)
+逐步核对负责人、动作、依赖、所选执行端和费用，再检查工作区、允许读写的文件、允许的动作与外传目的地、仅限本地和前台设置、账户范围、资源归属及预算。备选执行端按进入该步时的剩余预算计算，仅供本步比较。切换执行端须审批相应计划。批准时填写刚核对的计划摘要，并指定未来的 UTC 到期时间，练习目录创建时会给出 `example_expiry`。[逐步批准与恢复](managed-routes.md)
+
+执行端核对冻结文件后登记回执并归还设备，Atlas 留在队首待审。若审阅者要求修改，新一轮开工后，上次候选列在「上次已审」，本轮提交前「当前待审」显示为「无」。指定审阅者签收本轮提交后，队首才切换到 Birch。
+
+用 `run-report --lang zh --out practice-report.txt` 导出报告。报告在首次读取 SQLite 快照后取一个 UTC 时间，用它评估所有审批。到期时刻起审批失效。报告另列生成时间。每笔派单列出绑定的计划摘要、回执和状态。回执待核实的派单需要对账。接收方从未接单时，对账关闭后回执仍可为空。重复导出请使用新文件名。[本次实际导出](../evaluation/results/run-report.zh.txt)
 
 ## 核验真实信息
 
-`doctor` 默认只看 PATH 或显式提供的快照。`doctor --codex-metadata --format text --lang zh` 显式读取 Codex 账户与套餐、默认限额窗口及最多 100 个模型的原生档位目录。有下一页时会显示提示。真实生成所用的模型和档位、费用与工作区写权限分别核验。真实 v1 的 `run-plan` 会启动供应商任务，观察间隔为零也会尝试派单。[本机核验与 Devin 接入条件](../evaluation/results/tools.zh.md) · [真实 Codex 派单](codex.md)
+`doctor` 默认只看 PATH 或显式提供的快照。`doctor --codex-metadata --format text --lang zh` 可读取 Codex 账户与套餐、两种默认额度窗口及最多 100 个模型的一页目录。缺少档位、分页或窗口字段时显示「未知」。明确返回空档位、最后一页或无窗口时分别标明。部分条目可读时保留已知值。路由仍使用获批的能力快照。真实 v1 的 `run-plan` 会启动供应商任务，观察间隔为零也会尝试派单。[本机核验与 Devin 接入条件](../evaluation/results/tools.zh.md) · [真实 Codex 派单](codex.md)
 
 ## 复现图与录屏
 

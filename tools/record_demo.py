@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COLS, ROWS = 106, 29
+COLS, ROWS = 106, 42
 
 
 def record(path, lang):
