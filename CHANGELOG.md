@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased · v0.2 product and evidence
+## Unreleased · v0.3.0 candidate
+
+### Outcome handoffs
+
+- Add a read-only `handoff` command for an existing RunSlip ledger or named CodexDevinRelay jobs. A local context records the user's goal, what would satisfy it, and how it changed. `plan-draft` can carry the stated purpose and deferred scope into a proposal.
+- Use `handoff --next` for one recommended action with an owner and a criterion to check. Use `--decisions` for user choices and requests for authorization. Waiting items can record a verified receipt channel, and the report flags waits without one.
+- Reconcile advice when a goal is replaced, queue state changes, or a referenced file changes. File checks are limited to explicitly selected local paths. The guide includes a fictional replay and criteria for observing real cross-tool handoffs. [Handoff guide](docs/handoff.md)
+
+### Bilingual walkthroughs and evaluation
 
 - Separate English and Chinese entry pages include localized architecture, flow, recovery and role diagrams, with actual PTY recordings of the offline example.
 - Add opt-in text views to four existing JSON commands, a read-only local report export, and an inert natural-language inspection draft. An explicit Codex metadata probe reports account, rate-limit and model observations.
 - Publish reproducible routing and paired-simulation charts, raw results, compatibility boundaries and first-use measurements. [Evidence report](evaluation/results/report.en.md)
 
-## v0.2.0 candidate · offline routing and approval
+## v0.2.0 · 2026-12-04
 
 - Inspect allowlisted CLI installations or a sanitized capability inventory. Preview account, model, effort, permission and budget decisions without opening a ledger.
 - Enroll an idle v1 manifest explicitly. Bind human approval to the plan, snapshot, queue and manifest. Exercise dispatch, recovery and independent review with an offline fixture receiver. Existing unmanaged v1 manifests, SQLite histories and review packets retain their entry points.
