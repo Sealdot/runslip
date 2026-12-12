@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-RunSlip is a local task queue for AI coding projects that share a machine or an iOS simulator. It tells you **who can work next, who holds the device, and which exact files still need an independent review**. Return the device when testing finishes. Start the next project when the designated reviewer accepts the frozen submission.
+RunSlip helps people managing several AI coding projects recover **why the work matters, what the delivery proves, and who needs to decide next** after an interruption. A local queue tracks shared devices and independent review of frozen submissions. Handoff advice never changes the queue.
 
 ![Project owner, RunSlip ledger, live Codex CLI, offline worker and returned review packet](docs/assets/en/architecture.svg)
 
@@ -60,6 +60,8 @@ python3 runqueue.py --db practice.sqlite3 apply examples/two-projects.json
 python3 runqueue.py --db practice.sqlite3 status --brief --format text
 python3 runqueue.py --db practice.sqlite3 run-report --out run-report.txt
 ```
+
+Run `python3 runqueue.py --db practice.sqlite3 handoff --format text` to see the handoff. Atlas has a reviewed submission. Its user outcome still needs checking. [Outcome briefs and user decisions](docs/handoff.md) describes the optional local context and read-only relay adapter. The coordinator supplies interpretations and recommendations. RunSlip checks their basis and referenced files.
 
 `doctor`, `route-preview`, `status` and `route-status` default to JSON. Add `--format text` for a person. `plan-draft` turns a free-text inspection brief and explicit acceptance fields into a proposal for review. [Four before/after captures](evaluation/results/cli.en.md) · [Example run report](evaluation/results/run-report.en.txt) · [Draft and approval workflow](docs/operator-guide.en.md)
 

@@ -150,6 +150,15 @@
       "ledger": "existing, read-only",
       "file_policy": "create new only"
     },
+    "handoff": {
+      "output": "runslip.handoff.v1",
+      "default_output": "json",
+      "text_locales": ["en", "zh"],
+      "ledger": "existing, read-only, optional named CodexDevinRelay jobs",
+      "scope": "advisory, local goal context and opt-in evidence verification",
+      "dispatch": false,
+      "approval": false
+    },
     "plan-draft": {
       "output": "runslip.plan-draft.v1",
       "scope": "free-text request with explicit fields, human review required",

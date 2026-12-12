@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-几个 AI 编程项目共用一台开发机或 iOS 模拟器时，RunSlip 用一本本地账本记住**下一个轮到谁、谁在用设备、哪一版文件还等谁验收**。测试结束即可归还设备，指定审阅者签收本次冻结的文件后，下一项目才开工。
+RunSlip 帮助同时维护多个 AI 项目的人，在中断或换人后找回**最初为什么做、这次交付证明了什么、下一步谁来决定**。本地队列记录设备归还和指定审阅者对冻结版本的签收。交接建议只供判断，不改变队列。
 
 ![项目负责人、本机账本、真实 Codex CLI、离线执行端与审阅回执](docs/assets/zh/architecture.svg)
 
@@ -60,6 +60,8 @@ python3 runqueue.py --db practice.sqlite3 apply examples/two-projects.json
 python3 runqueue.py --db practice.sqlite3 status --brief --format text --lang zh
 python3 runqueue.py --db practice.sqlite3 run-report --lang zh --out run-report.txt
 ```
+
+用 `python3 runqueue.py --db practice.sqlite3 handoff --format text --lang zh` 查看交接。Atlas 的提交已签收，产品效果仍需单独核实。[目标变更、补证和用户决策示例](docs/handoff.md)包含如何只读核对已有接力单。目标解读和取舍由协调者提出，程序核对版本与已列明的证据。
 
 `doctor`、`route-preview`、`status` 和 `route-status` 默认输出 JSON。为人阅读时加 `--format text --lang zh`。`plan-draft` 可将自然语言检查需求和明确提供的验收字段整理成待审草案。[四个命令的前后实录](evaluation/results/cli.zh.md) · [实际导出的报告](evaluation/results/run-report.zh.txt) · [草案与授权操作说明](docs/operator-guide.zh.md)
 

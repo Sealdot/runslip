@@ -217,6 +217,7 @@ def print_json(value):
 
 def main():
     import cli_views
+    import handoff
     import plan_draft
     import codex_dispatch
     import review_packet
@@ -241,7 +242,7 @@ def main():
     note.add_argument("project")
     note.add_argument("text")
     for module in (codex_dispatch, review_packet, sim_resource, pilot_loop, capabilities, route_policy,
-                   managed_routes, plan_draft, cli_views):
+                   managed_routes, plan_draft, cli_views, handoff):
         module.add_commands(commands)
     args = cli.parse_args()
     try:

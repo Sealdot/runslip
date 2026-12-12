@@ -21,6 +21,7 @@ PAYLOAD = (
     "fixture_adapter.py",
     "route_example.py",
     "cli_views.py",
+    "handoff.py",
     "plan_draft.py",
     "codex_metadata.py",
     "examples/route-plan.json",

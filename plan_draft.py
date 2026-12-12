@@ -14,6 +14,17 @@ def draft(args):
     fields = dict(id=args.project, workspace=args.workspace, reviewer=args.reviewer, goal=args.acceptance,
                   candidate_files=args.candidate, task=args.requirement, sandbox="read-only")
     missing = [k for k, v in fields.items() if not v or isinstance(v, str) and not v.strip()]
+    # Keep v1 manifests portable. Only explicitly shareable intent enters both destinations.
+    if args.why is not None or args.defer is not None:
+        require(args.why and args.why.strip() and (args.defer is None or args.defer.strip()),
+                "Provide a nonempty --why and omit any empty --defer.")
+        context = [f"Why: {args.why}"]
+        if args.acceptance:
+            context.append(f"Success: {args.acceptance}")
+        if args.defer:
+            context.append(f"Out of scope: {args.defer}")
+        fields["goal"] = "\n".join(context)
+        fields["task"] += "\n\n" + fields["goal"]
     return dict(schema="runslip.plan-draft.v1", state="needs_input" if missing else "ready_for_review",
                 requirement=args.requirement, missing=missing, proposed_project=fields,
                 steps=[dict(id="inspect", role="implementer", action="inspect", owner=None, depends_on=[]),
@@ -29,5 +40,7 @@ def add_commands(commands):
     p.add_argument("--workspace")
     p.add_argument("--reviewer")
     p.add_argument("--acceptance", help="observable result for the independent reviewer")
+    p.add_argument("--why", help="share this user outcome with the worker and reviewer")
+    p.add_argument("--defer", help="explicitly exclude work from this goal (requires --why)")
     p.add_argument("--candidate", action="append", default=[], help="candidate file, repeat as needed")
     p.set_defaults(offline_handler=draft)
