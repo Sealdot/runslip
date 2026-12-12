@@ -51,9 +51,19 @@ with open("first-check.json", "x", encoding="utf-8") as out:
 ```sh
 python3 runqueue.py --db practice.sqlite3 handoff --context first-check.json --decisions --format text --lang zh
 python3 runqueue.py --db practice.sqlite3 handoff --context first-check.json --brief --format text --lang zh
+python3 runqueue.py --db practice.sqlite3 handoff --context first-check.json --next --format text --lang zh
 ```
 
 后续确认优先手机时，保存一份新上下文。增加新目标并用 `supersedes` 指向旧 ID。仍指向旧目标的记录展示新方向和旧单身份，旧问题不会再出现。尚未确认的推测不能当作用户决定。此处只改变本地建议，旧任务是否暂停或撤销仍由原项目决定。
+
+## 交付前选一件值得继续做的事
+
+完整交接开头给出一个首选建议。只读这一段可加 `--next`。它保留待用户决定的问题数，另用 `--decisions` 查看全部取舍和授权。JSON 完整输出增加 `recommendation`，没有合适的当前项时为 `null`。单独读取首选建议时另有 `decision_count`。程序提示可用 `--lang` 选择语言，原话保持不变。
+
+1. 先排除已被替代的目标和队首之后尚未放行的项目。旧状态、证据变化或归属冲突会撤下具体动作。核对文件需显式列明可信路径，尚未核对的文件不能支持具体审阅建议。
+2. 优先考虑可以判断或推进的事项，包括核对刚到的材料。其次是其他待核对项，再是建议停止的投入，最后是等待项。同类先按 importance 排序，再优先有具体建议的记录，同等时保留输入顺序。排序只决定先读哪条建议，不会改变队列。
+3. 协调者检查这一步会改变什么决定。可用 `until` 写明本步的判断标准，如「区分同库读回和异库拒绝，只列仍缺的交互」。缺省沿用目标成功标准或原任务。确认没有新增价值时写 `stop` 并说明何时值得重看。实际处理后重读原件并更新本地判断，避免反复推荐已处理的事。
+4. 等待时分开写负责人、触发条件和已核实的接收方式。例如，执行者交回报告是 `trigger`，原审阅线程已登记的回传通知是 `wake`。缺少后者时先由协调者核实谁会接到回传。这里仅展示记录，不建立通知、不验证通知是否送达。另行核实回执和实际接手。
 
 ## 如何保留依据
 
@@ -86,4 +96,6 @@ Use `handoff` with an existing ledger for a read-only brief, or add `--relay --p
 
 Generate a local `--draft` and keep each project's basis. Record why, success, source and optional deferred scope. Append a new goal with `supersedes` when direction changes. For a recommendation include action, change, gap and next. Use review for technical judgment, wait with trigger for a dependency, stop to end an investment, and continue only within scope. User choices (decide) and permissions (authorize) require question and if_wait. Explicitly shared group IDs allow exact duplicate decisions to merge. Importance determines order only.
 
-`--context FILE --decisions` lists recorded choices and items to reconcile. Use `--format text --brief` for a compact handoff. Evidence references are text. Optional files map absolute paths to SHA-256 digests. Check trusted paths with repeatable `--check-root`. A wait item can name an expected file in expect. Presence triggers reconciliation on the next read. Changed inputs invalidate advice. Keep these private files local. No report approves, dispatches or accepts anything.
+`--context FILE --decisions` lists recorded choices and items to reconcile. Use `--format text --brief` for a compact handoff. Use `--next` for one recommendation and a decision count. The full report also includes the recommendation. The current goal and queue constrain selection. Ready work and fresh arrivals come before routine reconciliation, stops and waits. Importance breaks ties within each tier. Add `until` to describe the immediate test of success and `wake` to document an existing receipt route for a wait. No listener is installed.
+
+Evidence references are text. Optional files map absolute paths to SHA-256 digests. Check trusted paths with repeatable `--check-root`. A wait item can name an expected file in expect. Presence triggers reconciliation on the next read. Changed inputs invalidate advice. Keep these private files local. No report approves, dispatches or accepts anything.

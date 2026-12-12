@@ -130,10 +130,12 @@ def parse_context(raw):
             if w["action"] == "wait":
                 required.append("trigger")
         optional = ["evidence", "files", "importance", "owner"]
+        if "action" in w:
+            optional.append("until")
         if w.get("action") in USER_ACTIONS:
             optional.append("group")
         if w.get("action") == "wait":
-            optional.append("expect")
+            optional.extend(("expect", "wake"))
         validate_fields(w, required, optional)
         require(w["goal"] in goals and SHA.fullmatch(w["basis"]), "Unknown goal or invalid basis.")
         require(w.get("importance", "normal") in IMPORTANCE, "Invalid importance.")
@@ -225,7 +227,7 @@ def evaluate(row, item, goals, successor, roots):
     checks = {**row["checks"], **row.get("supplements", {})}
     if any(status not in ("match", "unchecked") for status in checks.values()):
         row.update(action="reconcile", reason="drift")
-    elif "unchecked" in checks.values() and item and item.get("action") in (*USER_ACTIONS, "continue", "stop"):
+    elif "unchecked" in checks.values() and item and item.get("action") in (*USER_ACTIONS, "continue", "stop", "review"):
         row.update(action="reconcile", reason="unchecked")
     elif row.get("in_flight") or row.get("resources"):
         row.update(action="reconcile", reason="busy")
@@ -235,11 +237,16 @@ def evaluate(row, item, goals, successor, roots):
         row.update(action="reconcile", reason="unchecked")
     elif item and "action" in item:
         if item["action"] == "continue" and (row["phase"] not in ("changes", "planned", "queued")
-                or row.get("head", row["project"]) != row["project"] or not row.get("ready", True)):
+                or row.get("head", row["project"]) != row["project"] or not row.get("ready", True)
+                or (row["phase"] == "queued" and "head" not in row)):
             row.update(action="reconcile", reason="ownership")
         else:
-            row.update({k: item[k] for k in ("action", "next", "trigger", "owner",
+            row.update({k: item[k] for k in ("action", "next", "trigger", "owner", "until", "wake",
                                              "question", "if_wait", "group") if k in item})
+    elif row["phase"] == "queued" and row.get("head") == row["project"]:
+        # A plan at the head of a RunSlip queue has no worker yet. A queued
+        # relay job, on the other hand, may already have an active dispatcher.
+        row.update(action="reconcile", reason="unassigned")
     return row
 
 
@@ -275,15 +282,119 @@ REASONS = {
                 "已发现预期文件，先核版本和覆盖范围，勿直接重做。"),
     "ownership": ("Check the active run, queue and review before resuming.",
                   "先核对在途执行、队首和待审状态，勿直接重派。"),
+    "unassigned": ("Check scope, ownership and resource availability for the first run.",
+                   "队首尚未开工，先核对授权、执行者归属及资源条件。"),
 }
+
+
+def next_step(rows, lang):
+    """Choose one advisory step from current rows. Never resurrect a suppressed action."""
+    t = View(lang).t
+    coordinator = t("Coordinator", "协调者")
+    eligible = [r for r in rows if r["action"] != "superseded"
+                and (not r.get("head") or r["head"] == r["project"] or r["phase"] == "accepted")]
+    if not eligible:
+        return None
+
+    def priority(r):
+        # Newly arrived evidence requires a fresh judgment. Routine holds must
+        # not hide independent work. Preserve input order for equivalent choices.
+        action = r["action"]
+        if action == "wait":
+            tier = 3
+        elif action == "stop":
+            tier = 2
+        elif action == "reconcile" and r.get("reason") not in ("arrived", "unassigned"):
+            tier = 1
+        else:
+            tier = 0
+        return tier, list(IMPORTANCE).index(r["importance"]), "next" not in r
+
+    r = min(eligible, key=priority)
+    action = r["action"]
+    goal = r.get("goal", {})
+    result = dict(project=r["project"], source=r["source"], action=action, importance=r["importance"],
+                  why=goal.get("why", r["original_goal"]), owner=coordinator,
+                  until=r.get("until", goal.get("success", r["original_goal"])))
+    if action == "reconcile":
+        result.update(next=t(*REASONS[r["reason"]]) if r.get("reason") else
+                      t("Check the current assignment and the last verified step.",
+                        "核对当前归属和最后一次实测，再判断能否接续。"),
+                      until=t("Identify the current evidence and who can act on it.",
+                              "明确可用的证据及有权继续处理的人。"))
+        if r.get("reason") == "unassigned":
+            result["until"] = t("Identify an eligible worker or a concrete blocker.",
+                                "明确可接手的执行者或具体阻塞原因。")
+        if r.get("interruption"):
+            result["gap"] = r["interruption"]
+        return result
+    for key in ("change", "gap", "next", "question", "if_wait", "trigger", "wake"):
+        if key in r:
+            result[key] = r[key]
+    if action in USER_ACTIONS:
+        result["owner"] = t("User", "用户")
+    elif action == "wait":
+        result.update(owner=r.get("owner") or r.get("worker") or coordinator,
+                      trigger=r.get("trigger") or t("An outcome or a confirmed interruption",
+                                                    "本次结果回传或确认中断"),
+                      next=r.get("next") or t("Check what changed before resuming.", "核对新增结果后再接续。"))
+        if not r.get("wake"):
+            result["follow_up"] = t("Coordinator to verify receipt routing. No wake-up recorded.",
+                                    "协调者先核实谁能收到回传并接续。未登记唤醒方式。")
+    elif action == "review":
+        result.update(owner=r["reviewer"], next=r.get("next") or
+                      t("Compare the submission with the original acceptance criteria.",
+                        "对照原验收项核对本次提交，列明已验和仍缺部分。"))
+    elif action == "continue":
+        result.update(owner=r.get("owner") or coordinator, next=r.get("next") or
+                      t("Check the latest review and limit changes to the remaining gap.",
+                        "按最近一次退回意见核实范围，只补仍缺的部分。"))
+        if "gap" not in result and r.get("last_review"):
+            result["gap"] = r["last_review"]["receipt"]
+    elif action == "assess":
+        result["next"] = t("Check the user outcome against the reviewed delivery before adding work.",
+                           "先核对已签收的交付是否解决用户问题，再决定是否追加工作。")
+    elif action == "stop":
+        result.update(owner=r.get("owner") or coordinator, next=r.get("next") or
+                      t("Keep this task closed.", "保留停办状态。"))
+    return result
+
+
+def render_step(view, step):
+    if not step:
+        view.line(view.t("No current work selected. Check the active goal and queue head before restarting.",
+                         "所选范围没有可接续的当前任务。先看现目标和队首，暂不重启旧单。"))
+        return
+    view.line(" · ".join((view.t("First recommendation", "首选建议"), step["project"],
+                          view.t(*ACTIONS[step["action"]]))))
+    view.field("Source", "依据单号", step["source"])
+    view.field("User goal", "用户目标", step["why"])
+    for key, en, zh in (("change", "What changed", "新增结果"), ("gap", "Gap", "待核实"),
+                        ("question", "Decision", "需要决定"), ("owner", "Owner", "负责人"),
+                        ("trigger", "Resume when", "恢复条件"), ("wake", "Reported route", "登记的唤醒方式"),
+                        ("follow_up", "Check now", "现在先做")):
+        if key in step:
+            view.field(en, zh, step[key])
+    if step["action"] == "wait":
+        view.field("After the trigger", "条件满足后", step["next"])
+    else:
+        view.field("Recommendation", "建议", step["next"])
+    if "if_wait" in step:
+        view.field("If deferred", "暂不决定", step["if_wait"])
+    view.field("Check against", "判断标准", step["until"])
 
 
 def render(data, lang, brief=False):
     view = View(lang)
     view.line(view.t("RunSlip · local advice only", "RunSlip · 本地建议，不派单、不代签"))
+    if "recommendation" in data:
+        render_step(view, data["recommendation"])
+    if "decisions" not in data:
+        view.field("Recorded questions for you", "已登记待你决定", data["decision_count"])
+        return "\n".join(view.lines)
     view.field("Recorded questions for you", "已登记待你决定", len(data["decisions"]))
     if data["reconcile"]:
-        view.field("Coordinator to reconcile first", "协调方先核对", view.items(data["reconcile"]))
+        view.field("Coordinator to check", "协调方待核对", view.items(data["reconcile"]))
     for item in data["decisions"]:
         view.line("")
         view.line(" · ".join([view.t(*IMPORTANCE[item["importance"]]), view.t(*ACTIONS[item["action"]]),
@@ -310,6 +421,7 @@ def render(data, lang, brief=False):
             view.field("Before resuming", "接续前", view.t(*REASONS[r["reason"]]))
         for key, en, zh in (("change", "What changed", "新增结果"), ("gap", "Remaining gap", "仍缺"),
                             ("next", "Proposed next step", "建议下一步"), ("trigger", "Resume when", "恢复条件"),
+                            ("wake", "Reported route", "登记的唤醒方式"), ("until", "Check against", "判断标准"),
                             ("interruption", "Interrupted", "中断原因")):
             if r.get(key):
                 view.field(en, zh, r[key])
@@ -361,7 +473,8 @@ def handoff(args):
     require(not work or set(names) <= set(work), "Project missing from context.")
     rows = snapshot(args.db, args.relay, names)
     if args.draft:
-        require(rows and not args.decisions and args.format == "json", "Draft requires projects and JSON output.")
+        require(rows and not args.decisions and not args.next_only and args.format == "json",
+                "Draft requires projects and unfiltered JSON output.")
         data = draft(rows)
     else:
         roots = [Path(p).expanduser().resolve(strict=True) for p in args.check_root]
@@ -369,6 +482,11 @@ def handoff(args):
         data = dict(schema="runslip.handoff.v1", advisory_only=True, decisions=decisions(projects),
                     reconcile=[r["project"] for r in projects if r["action"] == "reconcile"])
         if not args.decisions:
+            data["recommendation"] = next_step(projects, args.lang)
+        if args.next_only:
+            data["decision_count"] = len(data.pop("decisions"))
+            del data["reconcile"]
+        elif not args.decisions:
             data["projects"] = projects
     body = render(data, args.lang, args.brief) if args.format == "text" else json.dumps(data, ensure_ascii=False, indent=2)
     return publish(body + "\n", args.out)
@@ -382,7 +500,9 @@ def add_commands(commands):
     source.add_argument("--context", help="local versioned goals and assessments, JSON")
     source.add_argument("--draft", action="store_true", help="prepare editable context from the selected tasks")
     cmd.add_argument("--check-root", action="append", default=[], help="verify referenced files under this path only")
-    cmd.add_argument("--decisions", action="store_true", help="only show questions that need the user")
+    focus = cmd.add_mutually_exclusive_group()
+    focus.add_argument("--decisions", action="store_true", help="only show questions that need the user")
+    focus.add_argument("--next", dest="next_only", action="store_true", help="only show the first recommended step")
     cmd.add_argument("--brief", action="store_true", help="compact text without the evidence index")
     cmd.add_argument("--format", choices=("json", "text"), default="json")
     cmd.add_argument("--lang", choices=("en", "zh"), default="en")

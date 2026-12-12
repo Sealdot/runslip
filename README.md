@@ -61,7 +61,7 @@ python3 runqueue.py --db practice.sqlite3 status --brief --format text
 python3 runqueue.py --db practice.sqlite3 run-report --out run-report.txt
 ```
 
-Run `python3 runqueue.py --db practice.sqlite3 handoff --format text` to see the handoff. Atlas has a reviewed submission. Its user outcome still needs checking. [Outcome briefs and user decisions](docs/handoff.md) describes the optional local context and read-only relay adapter. The coordinator supplies interpretations and recommendations. RunSlip checks their basis and referenced files.
+Run `python3 runqueue.py --db practice.sqlite3 handoff --next --format text` for one recommended step, its owner and the criterion to check. Omit `--next` for all projects. Atlas has a reviewed submission. Its user outcome still needs checking. [Outcome briefs and user decisions](docs/handoff.md) describes the optional local context and read-only relay adapter. The coordinator supplies interpretations and recommendations. RunSlip checks their basis and referenced files.
 
 `doctor`, `route-preview`, `status` and `route-status` default to JSON. Add `--format text` for a person. `plan-draft` turns a free-text inspection brief and explicit acceptance fields into a proposal for review. [Four before/after captures](evaluation/results/cli.en.md) · [Example run report](evaluation/results/run-report.en.txt) · [Draft and approval workflow](docs/operator-guide.en.md)
 

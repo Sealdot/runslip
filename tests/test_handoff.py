@@ -208,6 +208,107 @@ class OutcomeBriefTests(unittest.TestCase):
                 self.assertIn(term, draft["proposed_project"][field])
         self.cli("plan-draft", "inspect", "--defer", "upload", ok=False)
 
+    def test_no_questions_still_recommends_a_review_before_wait_or_drift(self):
+        ctx = self.relay()
+        common = dict(change="Supplement received", gap="Check browser coverage", importance="high")
+        a, b = ctx["work"]
+        a.update(**common, action="wait", owner="site team", trigger="report arrives", next="read report")
+        b.update(**common, action="review", owner="wrong person", next="Compare browser and API checks",
+                 until="Name only the missing interaction")
+        args = ("--relay", "--check-root", self.root)
+        data = self.read(ctx, *args)
+        self.assertEqual(data["decisions"], [])
+        step = data["recommendation"]
+        self.assertEqual((step["project"], step["owner"], step["until"]), ("manual", "reviewer", b["until"]))
+        self.assertNotIn(b["next"], str(self.read(ctx, "--relay", "--next")))
+        only = self.read(ctx, *args, "--next")
+        self.assertEqual(only["recommendation"], step)
+        self.assertNotIn("projects", only)
+        self.assertNotIn("recommendation", self.read(ctx, *args, "--decisions"))
+        output = self.read(ctx, *args, "--format", "text", "--lang", "zh", "--brief")
+        self.assertLess(output.index("首选建议"), output.index("已登记待你决定"))
+        a["files"] = {str(self.root / "unavailable"): "0" * 64}
+        self.assertEqual(self.read(ctx, *args)["recommendation"], step)
+        self.file.write_bytes(b"changed")
+        result = self.read(ctx, *args, "--next")
+        self.assertEqual(result["recommendation"]["action"], "reconcile")
+        self.assertNotIn(b["until"], json.dumps(result))
+        self.assertNotIn(b["next"], json.dumps(result))
+
+    def test_wait_mentions_receipt_gap_without_pretending_to_monitor(self):
+        self.append(EVENTS[:3])
+        ctx = json.loads(self.cli("handoff", "--draft"))
+        a, b = ctx["work"]
+        a.update(action="wait", change="sent", gap="pending", next="review returned evidence",
+                 owner="original reviewer", trigger="receipt or interruption")
+        b.update(action="review", change="later", gap="not started", next="skip the queue", importance="high")
+        step = self.read(ctx, "--next")["recommendation"]
+        self.assertEqual((step["owner"], step["trigger"]), (a["owner"], a["trigger"]))
+        self.assertIn("No wake-up", step["follow_up"])
+        self.assertIn("未登记唤醒方式", self.read(ctx, "--next", "--format", "text", "--lang", "zh"))
+        a["wake"] = "existing review inbox"
+        step = self.read(ctx, "--next")["recommendation"]
+        self.assertEqual(step["wake"], a["wake"])
+        self.assertNotIn("follow_up", step)
+        self.append(EVENTS[3:6])
+        stale = self.read(ctx, "--next")["recommendation"]
+        self.assertEqual(stale["action"], "reconcile")
+        self.assertNotIn("wake", stale)
+        self.assertNotIn("trigger", stale)
+
+    def test_stop_when_no_new_decision_and_do_not_revive_old_work(self):
+        self.append(EVENTS)
+        ctx = json.loads(self.cli("handoff", "--draft", "--project", "atlas"))
+        ctx["work"][0].update(action="stop", change="Reopened offline", gap="None for this goal",
+                              next="No more device runs", until="Reopen only on a regression")
+        result = self.read(ctx, "--next")
+        self.assertEqual(result["recommendation"]["action"], "stop")
+        self.assertTrue(result["advisory_only"])
+        ctx["goals"].append(dict(id="replacement", supersedes="atlas", why="new user",
+                                 success="new outcome", source="new request"))
+        self.assertIsNone(self.read(ctx, "--next")["recommendation"])
+        self.cli("handoff", "--draft", "--next", ok=False)
+        self.cli("handoff", "--decisions", "--next", ok=False)
+
+    def test_choose_high_priority_and_preserve_permission_boundary(self):
+        ctx = self.relay()
+        args = ("--relay", "--check-root", self.root, "--next")
+        a, b = ctx["work"]
+        a.update(action="review", change="returned", gap="coverage", next="review details")
+        b.update(action="authorize", change="ready", gap="needs access", next="one record",
+                 question="Allow a test?", if_wait="local only", importance="high")
+        step = self.read(ctx, *args)["recommendation"]
+        self.assertEqual((step["owner"], step["if_wait"], step["question"]),
+                         ("User", "local only", "Allow a test?"))
+        b["importance"] = "low"
+        self.assertEqual(self.read(ctx, *args)["recommendation"]["project"], a["project"])
+        self.assertEqual(self.read(ctx, *args)["decision_count"], 1)
+        b.update(wake="not a wait")
+        self.read(ctx, *args, ok=False)
+
+    def test_new_queue_head_has_no_worker_to_wait_for(self):
+        self.append(EVENTS[:2])
+        step = json.loads(self.cli("handoff", "--next"))["recommendation"]
+        self.assertEqual((step["project"], step["action"]), ("atlas", "reconcile"))
+        self.assertIn("first run", step["next"])
+        self.assertNotIn("trigger", step)
+        self.assertIsNone(json.loads(self.cli("handoff", "--next", "--project", "birch"))["recommendation"])
+
+    def test_enqueued_relay_and_arrival_never_imply_redispatch(self):
+        ctx = self.relay()
+        args = ("--relay", "--check-root", self.root, "--next")
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("UPDATE jobs SET phase='queued',body=json_set(body, '$.card.checkpoint.safe_to_resume',"
+                       "json('true')) WHERE id='auto'")
+        ctx = json.loads(self.cli("handoff", "--relay", "--draft", "--project", "auto"))
+        w = ctx["work"][0]
+        w.update(action="continue", change="queued", gap="not returned", next="send again")
+        self.assertEqual(self.read(ctx, *args)["recommendation"]["action"], "reconcile")
+        w.update(action="wait", expect=str(self.file), trigger="file appears")
+        result = self.read(ctx, *args)["recommendation"]
+        self.assertEqual(result["action"], "reconcile")
+        self.assertNotIn("send again", str(result))
+
 
 if __name__ == "__main__":
     unittest.main()

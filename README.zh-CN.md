@@ -61,7 +61,7 @@ python3 runqueue.py --db practice.sqlite3 status --brief --format text --lang zh
 python3 runqueue.py --db practice.sqlite3 run-report --lang zh --out run-report.txt
 ```
 
-用 `python3 runqueue.py --db practice.sqlite3 handoff --format text --lang zh` 查看交接。Atlas 的提交已签收，产品效果仍需单独核实。[目标变更、补证和用户决策示例](docs/handoff.md)包含如何只读核对已有接力单。目标解读和取舍由协调者提出，程序核对版本与已列明的证据。
+用 `python3 runqueue.py --db practice.sqlite3 handoff --next --format text --lang zh` 看首选建议、负责人和判断标准。去掉 `--next` 查看逐项交接。Atlas 的提交已签收，产品效果仍需单独核实。[目标变更、补证和用户决策示例](docs/handoff.md)包含如何只读核对已有接力单。目标解读和取舍由协调者提出，程序核对版本与已列明的证据。
 
 `doctor`、`route-preview`、`status` 和 `route-status` 默认输出 JSON。为人阅读时加 `--format text --lang zh`。`plan-draft` 可将自然语言检查需求和明确提供的验收字段整理成待审草案。[四个命令的前后实录](evaluation/results/cli.zh.md) · [实际导出的报告](evaluation/results/run-report.zh.txt) · [草案与授权操作说明](docs/operator-guide.zh.md)
 
