@@ -65,6 +65,105 @@ python3 runqueue.py --db practice.sqlite3 handoff --context first-check.json --n
 3. 协调者检查这一步会改变什么决定。可用 `until` 写明本步的判断标准，如「区分同库读回和异库拒绝，只列仍缺的交互」。缺省沿用目标成功标准或原任务。确认没有新增价值时写 `stop` 并说明何时值得重看。实际处理后重读原件并更新本地判断，避免反复推荐已处理的事。
 4. 等待时分开写负责人、触发条件和已核实的接收方式。例如，执行者交回报告是 `trigger`，原审阅线程已登记的回传通知是 `wake`。缺少后者时先由协调者核实谁会接到回传。这里仅展示记录，不建立通知、不验证通知是否送达。另行核实回执和实际接手。
 
+## 改稿后对照原话和新回执
+
+运行 `python3 -S examples/preflight_demo.py`。这个[虚构示例](../examples/preflight_demo.py)只在临时目录写文件。初稿明确预览不上传笔记。改稿丢了这句，同时 Atlas 交回了导出证据。协调者恢复限制并注明为何暂缓承诺阅读器兼容，复核数从两项归零。Atlas 仍待原审阅者判断。
+
+**开工时**，协调者从已有清单选出仍影响判断的原句和专题，保留原版文件。即使总稿没有自己的运行单，也可以用 `selection.json` 指向当前稿和相关专题。以下路径为虚构示意，实际使用本机绝对路径。限制和专题不能同名。未使用 `--goals` 或 `--related` 时至少选一项。
+
+```json
+{
+  "version": 1,
+  "delivery": "/work/notes/current.md",
+  "constraints": {
+    "隐私": {"source": "/work/notes/original.md", "quote": "预览只读本地副本，不上传笔记。"}
+  },
+  "topics": {"atlas": "导出的文稿能否在目标阅读器中打开"}
+}
+```
+
+第一条命令保存开工时的稿件摘要和专题状态。**交付前先执行第二条**，核对编辑期间新到或更换的回执。第三条在修稿后生成本版工作副本，撤下已失效的判断。接力库每条命令都加 `--relay`，专题键用原任务 ID。
+
+```sh
+python3 runqueue.py --db "$LEDGER" handoff --preflight selection.json --check-root "$NOTES" --draft --out start.json
+python3 runqueue.py --db "$LEDGER" handoff --preflight start.json --check-root "$NOTES" --format text --lang zh
+python3 runqueue.py --db "$LEDGER" handoff --preflight start.json --check-root "$NOTES" --draft --out current.json
+```
+
+**核对后**，协调者在 `current.json` 的 `checks` 下给每个同名条目补一项，保留生成的 `basis`、`submission` 和顶层 `sha256`。不要让用户重填。根据实际原件和权限判断，不能仅凭新回执扩大范围。
+
+| 去向 | 在条目中追加的字段 | 对照方式 |
+| --- | --- | --- |
+| 保留或已纳入 | `"keep": "## 预览"` | 提供本版能逐字定位的标题或原文。限制还须能定位原句。专题用能体现处理结果的正文。 |
+| 替代 | `"replace": "离线版只读取本机笔记。", "why": "新版范围说明第 2 条限定离线使用"` | 新原文须能定位，说明替代依据。 |
+| 暂缓 | `"defer": "目前只验证了导出，等阅读器打开同一份文稿后再承诺兼容。"` | 写明理由。缺失或无法核实的来源仍需复核。 |
+
+```sh
+python3 runqueue.py --db "$LEDGER" handoff --preflight current.json --check-root "$NOTES" --format text --brief --lang zh
+```
+
+- `--brief` 只列待复核项，`--next` 优先给出一项漏选目标，其次是原文缺失或来源变化。JSON 的 `review_count` 按项计数，同一项可有多个 `reasons`。命令成功只表示完成读取。未提供独立目标时，零待核只适用于所选内容和已配置的关联规则。用户决策仍用原来的 `--context … --decisions` 单独查看。
+- 稿件、原版用 UTF-8，连同回执附件都受可重复的 `--check-root` 限制。仅列限制时无需账本。清单由协调者显式提供，连同输出一并留在本机忽略目录。不会扫描聊天、访问链接或自动监听。
+- 同一路径下稿件字节变化也需要重新评估整版。单项来源、适用范围或回执变化只影响相应条目。再次核对沿用上次核对过的副本，先读变化，再用 `--draft --out` 另存。逐字定位可能受改写或排版影响，语义、证据是否充分和授权都要由人核实。
+
+## 按独立原始目标查漏
+
+**先存原始要求，再选交付项。** 假设笔记预览的需求单有四项，交付清单只列了前三项。即使三项都有本版判断，协调者仍要核对漏掉的打印要求。把需求单独立抄录为本机 `goals.json`，不要从已选清单或测试结果反推它。
+
+```json
+{
+  "version": 1,
+  "source": "笔记预览需求单第 2 节",
+  "revision": "r1",
+  "goals": {
+    "privacy": "预览不上传笔记",
+    "offline": "断网后能重开本地副本",
+    "focus": "保存后焦点回到原编辑器",
+    "print": "打印保留原排版"
+  }
+}
+```
+
+`version` 固定为整数 1。`source` 是可回查的出处，程序不打开它。`revision` 是原需求版本，两者均为非空字符串。`goals` 至少一项，键为唯一、无首尾空白的稳定 ID，值为非空要求。限制用同一 ID 作键，专题沿用原任务单号作 ID。程序精确比对 ID，不根据字数、相似措辞或通过的测试数推断覆盖。
+
+以下虚构的 `selection.json` 只含限制，无需账本。把路径换成自己的绝对路径，将 `NOTES` 设为稿件和原版所在的可信目录，保留能在原版定位的原句。
+
+```json
+{
+  "version": 1,
+  "delivery": "/work/notes/current.md",
+  "constraints": {
+    "privacy": {"source": "/work/notes/original.md", "quote": "预览不上传笔记。"},
+    "offline": {"source": "/work/notes/original.md", "quote": "断网后能重开本地副本。"},
+    "focus": {"source": "/work/notes/original.md", "quote": "保存后焦点回到原编辑器。"}
+  }
+}
+```
+
+起草、复查和另存都带上同一来源的 `--goals`。第一条写出副本。按上表在副本的 `checks` 中逐项记录判断后，再执行后面三条。
+
+```sh
+python3 runqueue.py handoff --preflight selection.json --goals goals.json --check-root "$NOTES" --draft --out bound.json
+python3 runqueue.py handoff --preflight bound.json --goals goals.json --check-root "$NOTES" --format text --brief --lang zh
+python3 runqueue.py handoff --preflight bound.json --goals goals.json --check-root "$NOTES" --next
+python3 runqueue.py handoff --preflight bound.json --goals goals.json --check-root "$NOTES"
+```
+
+| 虚构情形 | 预期结果 |
+| --- | --- |
+| 三项均有本版有效判断 | 已选 3/4，`review_count` 为 1。`--next` 指向 `print` 和原始要求，原因是 `goal_missing`。 |
+| 再选并核对一项 `search` | 虽然也有四项，仍漏选 `print`。 |
+| 只给 `version` 和 `delivery` | 四项都待复核。旧判断不能替代已删掉的选项。 |
+| 补选 `print`，重新起草但尚未判断 | 已选 4/4，仍有一项待复核。 |
+| 四项均有本版有效判断，其中打印明确暂缓 | 待核为 0，暂缓为 1。完整输出保留理由，不能据此认定打印已实现或已签收。 |
+
+补选时在副本的 `constraints` 或 `topics` 中加回原 ID，带原参数用 `--draft --out revised.json` 另存。核对依据后再填新判断。例如在 `checks.print` 保留生成的 `basis`，补入 `"defer": "尚未核实纸张尺寸，待样张确认后再评估。"`。只填空白理由、只在稿中找到原句或只留下旧 `checks.print` 都不能消除待核项。
+
+- `goal_coverage` 给出来源、版本、摘要、总数 `total`、已选目标数 `matched`、漏选 ID 列表 `missing` 和有效暂缓数 `deferred`。完整报告在已选目标旁列出 `requirement`。漏项以 `kind: "goal"` 和原始要求 `scope` 单列。`--next` 保留总数，只展开一项。
+- 可同时使用 [`--related index.json`](outcomes.md)。其 `coverage` 仍单独计算。同名关联回执和漏选目标分别核对。要将关联单转为正式专题，在新副本里从 `related_topics` 和 `checks` 移除该单的旧条目，按原单号加入 `topics`。保留两个参数，指定原账本 `--db`，接力库再加 `--relay`，重新起草并核对原单。
+- 保留草案的 `goals_sha256` 和逐项 `basis`。已绑定的清单漏传 `--goals`、文件缺失或无效时退出码为 2，不输出结论。旧清单首次加目标，或变更目标来源、版本、ID、要求时，原判断全部重新核对。仅调整 JSON 缩进或键顺序不影响判断。先读变化，再另存并重新评估。
+- 不带 `--goals` 的旧流程照常使用。快照本身漏抄、ID 对应错误、证据能否满足要求都需协调者回查原件。无新变化就停止核对。可在项目根目录运行 `python3 -S -m unittest discover -s tests -p 'test_preflight.py' -v` 复现上述虚构情形。
+
 ## 如何保留依据
 
 | 记录 | 约定 |
@@ -99,3 +198,7 @@ Generate a local `--draft` and keep each project's basis. Record why, success, s
 `--context FILE --decisions` lists recorded choices and items to reconcile. Use `--format text --brief` for a compact handoff. Use `--next` for one recommendation and a decision count. The full report also includes the recommendation. The current goal and queue constrain selection. Ready work and fresh arrivals come before routine reconciliation, stops and waits. Importance breaks ties within each tier. Add `until` to describe the immediate test of success and `wake` to document an existing receipt route for a wait. No listener is installed.
 
 Evidence references are text. Optional files map absolute paths to SHA-256 digests. Check trusted paths with repeatable `--check-root`. A wait item can name an expected file in expect. Presence triggers reconciliation on the next read. Changed inputs invalidate advice. Keep these private files local. No report approves, dispatches or accepts anything.
+
+For a pre-delivery comparison, see the [fictional example](../examples/preflight_demo.py). The coordinator selects original UTF-8 passages and relevant job IDs. Use `handoff --preflight selection.json --check-root DIR --draft --out start.json` before editing. Read `--preflight start.json` with the same roots before refreshing the draft to a new file. Record a current excerpt in `keep`, a replacement excerpt and rationale in `replace` and `why`, or a reason in `defer` under each generated check. Read the updated file again. A missing passage prompts review. A matching passage still requires a judgment. Inspect `review_count` for coordinator work and use the separate `--decisions` view for user questions.
+
+To catch omissions, save an independent [goal snapshot](#按独立原始目标查漏) before choosing checks. Use `{"version":1,"source":"Notebook brief","revision":"r1","goals":{"print":"Preserve page layout"}}` and pass `--goals goals.json` on every preflight and draft. Only exact IDs in `constraints` or `topics` count as selected. Extra checks and `--related` candidates cannot fill a gap. An empty selection lists every goal. `goal_coverage.missing` and `review_count` include omissions even in `--next`, which shows the first pending item. Select the missing ID, refresh the draft and record a judgment. An explicit deferral keeps its reason in the full report. Zero pending checks does not certify delivery or acceptance. Missing required inputs stop the command. Adding or changing a goal snapshot requires fresh judgments.

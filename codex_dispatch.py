@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import signal
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -261,7 +262,7 @@ def guard_event(db, event, *, origin="manual"):
 
 
 def dispatch(db, project, run_id, workspace, task, sandbox="read-only", timeout=600, background=False,
-             *, plan_key=None):
+             *, plan_key=None, context_binding=None):
     """Reserve once. Repeating a request only returns its reconciled status."""
     from runqueue import append_events
     from managed_routes import enrolled
@@ -277,6 +278,8 @@ def dispatch(db, project, run_id, workspace, task, sandbox="read-only", timeout=
     params = dict(project=project, run_id=run_id, workspace=workspace, task=task, sandbox=sandbox, timeout=timeout)
     if plan_key is not None:
         params["plan_key"] = plan_key
+    if context_binding:
+        params["context_binding"] = context_binding
     request = _encode(params)
     key = hashlib.sha256(request.encode("utf-8")).hexdigest()
     owner = None
@@ -356,6 +359,16 @@ def _worker(db_name, run_id, owner_fd):
         row = _record(db, run_id)
         request = json.loads(row["request"])
         directory = Path(row["directory"])
+        if "context_binding" in request:
+            from pilot_loop import verify_knowledge
+            try:
+                manifest = json.loads(db.execute("SELECT spec FROM pilot_plan WHERE slot=1").fetchone()[0])
+                spec = next(s for s in manifest if s["id"] == request["project"])
+                verify_knowledge(db, spec, run_id)
+            except (ValueError, OSError, StopIteration, sqlite3.Error):
+                _write_receipt(row, "failed", "spawn_failed", None)
+                os.close(owner_fd)
+                return
         with (directory / "events.jsonl").open("xb") as log, (directory / "stderr.log").open("xb") as err:
             with tempfile.TemporaryFile() as prompt:
                 prompt.write(request["task"].encode("utf-8"))

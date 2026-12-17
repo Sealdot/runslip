@@ -21,11 +21,12 @@ def encoded(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
 
 
-def parse_plan(path):
+def parse_plan(path, *, knowledge=None, drafting=False):
     path = Path(path).expanduser().resolve()
     raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=review_packet._unique_fields)
     require(isinstance(raw, dict) and set(raw) == {"version", "projects"} and
-            type(raw["version"]) is int and raw["version"] == 1, "Expected version 1 and projects.")
+            type(raw["version"]) is int and raw["version"] in (1, 2), "Expected version 1 or 2 and projects.")
+    require(raw["version"] == 1 or knowledge or drafting, "Version 2 requires --knowledge DIR.")
     require(isinstance(raw["projects"], list) and raw["projects"], "Provide at least one project.")
     projects = {}
     required = {"id", "goal", "reviewer", "workspace", "task", "candidate_files"}
@@ -42,6 +43,13 @@ def parse_plan(path):
         workspace = (path.parent / Path(spec["workspace"]).expanduser()).resolve()
         require(workspace.is_dir(), f"Create the workspace for {name} first: {workspace}")
         spec["workspace"] = str(workspace)
+        if knowledge:
+            archive = Path(knowledge).expanduser().resolve()
+            if len(raw["projects"]) > 1:
+                archive = archive / name
+            require(archive != workspace and workspace not in archive.parents and archive not in workspace.parents,
+                    "Keep the knowledge archive separate from the Codex workspace.")
+            spec["_knowledge"] = str(archive)
         paths = spec["candidate_files"]
         require(isinstance(paths, list) and paths, "List the files a reviewer needs in candidate_files.")
         for rel in paths:
@@ -220,6 +228,22 @@ def check_evidence(root, path, spec, header):
     return evidence
 
 
+def knowledge_request(spec, suffix):
+    import context_store
+    import context_sync
+    packet = context_sync.build(context_store.manifest_plan(spec), "main", "codex-cli",
+                                spec["_knowledge"], suffix=suffix, native=True)
+    return packet["body"], dict(context_sync.metadata(packet), suffix=suffix)
+
+
+def verify_knowledge(db, spec, run):
+    if "_knowledge" in spec:
+        request = json.loads(db.execute("SELECT request FROM codex_runs WHERE run_id=?", (run,)).fetchone()[0])
+        prior = request.get("context_binding")
+        require(prior and knowledge_request(spec, prior["suffix"]) == (request["task"], prior),
+                "Knowledge changed after dispatch. Reconcile the original and review the new edition.")
+
+
 def verify_submission(db, project, submission):
     """Verify the ledger's pinned candidate, private evidence and artifact copies at acceptance."""
     payload = db.execute("SELECT spec FROM pilot_plan WHERE slot=1").fetchone()[0]
@@ -234,6 +258,7 @@ def verify_submission(db, project, submission):
             "Submitted evidence is missing or has changed.")
     result = codex_dispatch.inspect_run(db, run)
     require(result["status"] == "succeeded", "The execution receipt no longer verifies.")
+    verify_knowledge(db, spec, run)
     device = None
     if "simulator" in spec:
         receipts = device_receipts([r["event"] for r in history(db, project)], run)
@@ -278,14 +303,17 @@ def advance(db, projects, root, retry, plan_key):
         if phase == "blocked" and not retry:
             return dict(state="awaiting_retry", project=name, detail=project.get("reason"),
                         next="Inspect the workspace and receipts, then rerun with --retry-blocked.")
-        task = spec["task"]
+        suffix = ""
         if project["last_review"]:
-            task += "\n\nThe independent reviewer requested changes. Their feedback follows:\n" + project["last_review"]["receipt"]
+            suffix += "\n\nThe independent reviewer requested changes. Their feedback follows:\n" + project["last_review"]["receipt"]
         if phase == "blocked":
-            task += "\n\nPrevious interruption: " + project.get("reason", "")
+            suffix += "\n\nPrevious interruption: " + project.get("reason", "")
+        task, binding = spec["task"] + suffix, None
+        if "_knowledge" in spec:
+            task, binding = knowledge_request(spec, suffix)
         run = f"pilot-{name}-{count + 1}"
         result = codex_dispatch.dispatch(db, name, run, spec["workspace"], task, spec["sandbox"],
-                                         spec["timeout"], background=True, plan_key=plan_key)
+                                         spec["timeout"], background=True, plan_key=plan_key, context_binding=binding)
     else:
         run = project["run"]
         if project["worker"] != "codex" or not codex_dispatch.belongs_to_plan(db, run, plan_key):
@@ -295,6 +323,13 @@ def advance(db, projects, root, retry, plan_key):
         return dict(state="running" if result["status"] == "running" else "dispatch_attention",
                     project=name, run=run, dispatch_status=result["status"], detail=result["reason"],
                     thread_id=result["thread_id"])
+    try:
+        verify_knowledge(db, spec, run)
+    except (ValueError, OSError) as error:
+        apply(db, dict(id=run + "-knowledge", type="interrupt", project=name, run=run,
+                       reason="Source or knowledge changed. Recheck the task before retrying."),
+              origin="manifest_evidence")
+        return dict(state="awaiting_retry", project=name, run=run, detail=str(error))
     device, pending = device_check(db, spec, run, records)
     if pending:
         return dict(pending, project=name, run=run)
@@ -319,11 +354,13 @@ def advance(db, projects, root, retry, plan_key):
 
 def run_plan(db, args):
     require(0 <= args.watch_seconds <= 86400, "--watch-seconds must be between 0 and 86400.")
-    projects = parse_plan(args.manifest)
+    knowledge = getattr(args, "knowledge", None)
+    projects = parse_plan(args.manifest, knowledge=knowledge)
     name = db.execute("PRAGMA database_list").fetchone()[2]
     require(name, "Use an on-disk database for a resumable plan.")
     import managed_routes
     if args.route or args.snapshot or managed_routes.enrolled(db):
+        require(not knowledge, "Managed routes only accept their approved frozen inputs.")
         require(args.route and args.snapshot, "A managed run requires --route and --snapshot.")
         require(args.watch_seconds == 0 and not args.follow_reviews and not args.retry_blocked,
                 "Use an explicit managed step or route-reconcile.")
@@ -386,6 +423,7 @@ def add_commands(commands):
     grant.set_defaults(pilot_handler=grant_attempt)
     parser = commands.add_parser("run-plan", help="drive a FIFO project manifest and prepare independent reviews")
     parser.add_argument("manifest")
+    parser.add_argument("--knowledge", metavar="DIR", help="bind local knowledge to each Codex task")
     parser.add_argument("--route", help="approved offline route plan")
     parser.add_argument("--snapshot", help="capability snapshot pinned by the approved route")
     parser.add_argument("--watch-seconds", type=int, default=0, help="bounded local wait, up to one day")

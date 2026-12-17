@@ -218,6 +218,12 @@ def print_json(value):
 def main():
     import cli_views
     import handoff
+    import assignment
+    import context_sync
+    import doubao_adapter
+    import antigravity_adapter
+    import discovery
+    import value_report
     import plan_draft
     import codex_dispatch
     import review_packet
@@ -242,10 +248,14 @@ def main():
     note.add_argument("project")
     note.add_argument("text")
     for module in (codex_dispatch, review_packet, sim_resource, pilot_loop, capabilities, route_policy,
-                   managed_routes, plan_draft, cli_views, handoff):
+                   managed_routes, plan_draft, cli_views, handoff, discovery, value_report, assignment,
+                   doubao_adapter, antigravity_adapter, context_sync):
         module.add_commands(commands)
     args = cli.parse_args()
     try:
+        if hasattr(args, "provider_handler"):
+            print_json(args.provider_handler(args))
+            return 0
         if hasattr(args, "offline_handler"):
             result = args.offline_handler(args)
             cli_views.output(args, result)

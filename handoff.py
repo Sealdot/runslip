@@ -58,11 +58,13 @@ def queue_rows(db):
                    interruption=p.get("reason") if p["phase"] == "blocked" else None)
 
 
-def relay_rows(db, names):
+def relay_rows(db, names, *, allow_missing=False):
     # A shared relay database may include entirely unrelated work.
     require(names, "Select relay jobs with --project or --context.")
     for name in names:
         row = db.execute("SELECT rev,phase,body FROM jobs WHERE id=?", (name,)).fetchone()
+        if not row and allow_missing:
+            continue
         require(row, f"Unknown relay job {name}.")
         rev, phase, raw = row
         body = json.loads(raw, object_pairs_hook=_unique_fields)
@@ -80,18 +82,22 @@ def relay_rows(db, names):
                    in_flight=checkpoint.get("in_flight", []), ready=checkpoint.get("safe_to_resume") is True)
 
 
-def snapshot(path, relay, names):
+def snapshot(path, relay, names, *, for_preflight=False):
     path = Path(path).expanduser().resolve()
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         db.execute("BEGIN")
         scope = ("relay", str(path)) if relay else ("queue", queue_id(db, create=False) or str(path))
-        rows = relay_rows(db, names) if relay else queue_rows(db)
+        rows = relay_rows(db, names, allow_missing=for_preflight) if relay else queue_rows(db)
         result = {}
         for row in rows:
             if not names or row["project"] in names:
+                # A later project advancing the queue doesn't change an accepted receipt.
+                # Ordinary handoff advice still binds to the head for execution rights.
+                if for_preflight and row["phase"] == "accepted":
+                    row.pop("head", None)
                 row["basis"] = digest([scope, row])
                 result[row["project"]] = row
-        require(not set(names).difference(result), "Unknown project in this ledger.")
+        require(for_preflight or not set(names).difference(result), "Unknown project in this ledger.")
         return result
 
 
@@ -144,19 +150,27 @@ def parse_context(raw):
     return goals, successor, work
 
 
-def file_status(name, roots, expected=None):
+def evidence_path(name, roots):
     path = Path(name)
     require(path.is_absolute() and "\x00" not in name, "Evidence checks require absolute paths.")
     if not roots:
-        return "unchecked"
+        return None, "unchecked"
     try:
         resolved = path.resolve()
         if not any(resolved == root or root in resolved.parents for root in roots):
-            return "unchecked"
+            return None, "unchecked"
         if not resolved.is_file():
-            return "missing"
-        if expected is None:
-            return "present"
+            return None, "missing"
+        return resolved, "present"
+    except (OSError, RuntimeError):
+        return None, "unreadable"
+
+
+def file_status(name, roots, expected=None):
+    resolved, status = evidence_path(name, roots)
+    if not resolved or expected is None:
+        return status
+    try:
         h = hashlib.sha256()
         with resolved.open("rb") as stream:
             for block in iter(lambda: stream.read(1024 * 1024), b""):
@@ -465,6 +479,11 @@ def render(data, lang, brief=False):
 
 def handoff(args):
     require(not args.brief or args.format == "text", "--brief requires --format text.")
+    require(not getattr(args, "related", None) or args.preflight, "--related requires --preflight.")
+    require(getattr(args, "goals", None) is None or args.preflight, "--goals requires --preflight.")
+    if getattr(args, "preflight", None) is not None:
+        from preflight import preflight
+        return preflight(args)
     goals, successor, work = {}, {}, {}
     if args.context:
         raw = Path(args.context).expanduser().read_text(encoding="utf-8")
@@ -499,6 +518,10 @@ def add_commands(commands):
     source = cmd.add_mutually_exclusive_group()
     source.add_argument("--context", help="local versioned goals and assessments, JSON")
     source.add_argument("--draft", action="store_true", help="prepare editable context from the selected tasks")
+    cmd.add_argument("--preflight", metavar="FILE",
+                     help="compare a local delivery checklist with named receipts, or bind it with --draft")
+    cmd.add_argument("--goals", metavar="FILE", help="check explicit selections against an original goal snapshot")
+    cmd.add_argument("--related", metavar="INDEX", help="also check related receipts from a scoped local snapshot")
     cmd.add_argument("--check-root", action="append", default=[], help="verify referenced files under this path only")
     focus = cmd.add_mutually_exclusive_group()
     focus.add_argument("--decisions", action="store_true", help="only show questions that need the user")
