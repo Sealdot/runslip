@@ -87,6 +87,46 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual([step["decision"] for step in report["steps"]], ["select","manual"])
         self.assertEqual(json.loads(self.call(*args,"doctor","--snapshot",snap).stdout)["snapshot_digest"],
                          report["snapshot_digest"])
+        decisions = self.work / "decisions.json"
+        decisions.write_text('{"version":1,"decisions":[]}', encoding="utf-8")
+        self.assertEqual(json.loads(self.call(*args, "value-report", decisions).stdout)["schema"],
+                         "runslip.value.v1")
+        threads = self.work / "threads.json"
+        threads.write_text(json.dumps(dict(version=1, threads={"aa": "atlas", "bb": "birch"},
+                           events=[dict(stage="request", thread="aa", target="bb", turn="t1",
+                                        item="q1", goal="reader", decision="ship")])), encoding="utf-8")
+        activity = json.loads(self.call(*args, "value-report", "--threads", threads).stdout)
+        self.assertEqual(activity["exchanges"][0]["stage"], "request")
+        self.assertEqual(activity["decisions"], [])
+        goals = self.work / "goals.json"
+        goals.write_text(json.dumps(dict(version=1, source="draft", revision="r1",
+                                         goals={"reader": "offline restart"})), encoding="utf-8")
+        spec = self.work / "spec.json"
+        spec.write_text(json.dumps(dict(version=1, delivery=str(decisions.resolve()))), encoding="utf-8")
+        preflight = json.loads(self.call(*args, "handoff", "--preflight", spec,
+                                         "--goals", goals, "--check-root", self.work).stdout)
+        self.assertEqual(preflight["goal_coverage"]["missing"], ["reader"])
+        self.assertIn("--related", self.call(*args, "handoff", "--help").stdout)
+        self.assertIn("--after", self.call(*args, "relay-discover", "--help").stdout)
+        self.assertTrue((bundle / "docs/handoff.md").is_file())
+        self.assertTrue((bundle / "docs/outcomes.md").is_file())
+        self.assertTrue((bundle / "docs/assignment.md").is_file())
+        self.assertTrue((bundle / "docs/context-usage.md").is_file())
+        self.assertIn("context-preview", self.call(*args, "--help").stdout)
+        demo = self.call(sys.executable, "-BS", bundle / "examples/context_demo.py")
+        self.assertIn("fixture-worker → example-api", demo.stdout)
+        self.assertIn("delta", demo.stdout)
+        split = self.call(*args, "assign", bundle / "examples/assignment.json", "--snapshot", snap,
+                          "--at", "2026-12-04T03:00:10Z")
+        self.assertEqual([r["decision"] for r in json.loads(split.stdout)["tasks"]], ["keep", "offer", "wait"])
+        writing = self.call(*args, "assign", bundle / "examples/writing.json", "--snapshot",
+                            bundle / "examples/writing-inventory.json", "--at", "2026-12-04T03:00:10Z")
+        self.assertEqual([r["selected"] for r in json.loads(writing.stdout)["tasks"]],
+                         [None, "doubao-cli", "devin-cli", None])
+        self.assertFalse(json.loads(self.call(*args, "doubao-draft", "--sample").stdout)["sent"])
+        preview = json.loads(self.call(*args, "antigravity", "--sample").stdout)
+        self.assertEqual(preview["worker"], "antigravity-cli")
+        self.assertFalse(preview["sent"])
         self.assertFalse((self.work / "never-created").exists())
 
     @POSIX

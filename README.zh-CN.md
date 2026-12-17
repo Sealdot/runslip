@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-几个 AI 编程项目共用一台开发机或 iOS 模拟器时，RunSlip 用一本本地账本记住**下一个轮到谁、谁在用设备、哪一版文件还等谁验收**。测试结束即可归还设备，指定审阅者签收本次冻结的文件后，下一项目才开工。
+RunSlip 帮助同时维护多个 AI 项目的人，在中断或换人后找回**最初为什么做、这次交付证明了什么、下一步谁来决定**。本地队列记录设备归还和指定审阅者对冻结版本的签收。交接建议只供判断，不改变队列。
 
 ![项目负责人、本机账本、真实 Codex CLI、离线执行端与审阅回执](docs/assets/zh/architecture.svg)
 
@@ -40,13 +40,19 @@ python3 runqueue.py route-preview examples/route-choices.json --snapshot example
 
 ## 各个工具能做什么
 
+**新 AI 接手项目**　运行 `python3 -BS examples/context_demo.py`，观察两台虚构电脑如何选出不同执行者，以及首次全量、同一会话增量和读回丢失后的完整交接。[项目知识交接指南](docs/context-usage.md)说明如何建档、绑定上游成果、核对接收和采用。用 `doctor --local --local-tools tools.json` 补充本机 CLI。自定义工具可按实测能力参与分工，默认通过文件交接。
+
+开工时用 `python3 runqueue.py doctor --local` 查本机入口，再用 [`assign` 主动分工](docs/assignment.md)区分已有归属、能独立验收的工作和必须等待的依赖。协调者提供本轮权限和能力证据。建议本身不会启动模型。
+
 | 工具或入口 | 接入方式 | 已有证据与边界 |
 |---|---|---|
 | Codex CLI | **真实执行**，POSIX v1 清单入口 | 使用已登录的 CLI 启动绑定的 `codex exec`。v0.1.0 实跑两个项目。新开真实任务会使用所配置账户的权益。[试跑记录](https://github.com/Sealdot/runslip/releases/tag/v0.1.0) |
 | Codex app-server | **真实元数据读取**，显式启用 | `doctor --codex-metadata` 可读登录、套餐、返回的额度窗口、模型和原生推理档。生成时实际采用的模型与档位仍需单独实跑核验。[核验范围](evaluation/results/tools.zh.md) |
 | 本地夹具执行端 | **离线验证** | 检查批准范围内的冻结字节，给出本地回执后等待验收。附带示例中的订阅端与 API 端均为虚构数据。 |
 | GPT／ChatGPT | **人工交接** | 操作者将审阅包及冻结文件交给指定对话，核对来源后导入实际回复。 |
-| Devin CLI／Cloud | **计划接入真实执行** | 已观察本地 CLI 登录和模型目录。RunSlip 实际派单、费用、恢复和签收仍待授权验证。 |
+| Devin CLI／Cloud | **本机接力单草稿** | `assign --relay-card` 可为冻结文件起草只读任务。实际启动和回收需要另行配置的本机接力工具。原生受管执行和 Cloud 接入仍在计划中。 |
+| 豆包 CLI | **文本起草，离线验证** | [分工示例和派发步骤](docs/assignment.md#撰稿与核算如何分工)。`doubao-draft` 默认只预览，显式发送会使用豆包账号并将指定材料传给豆包。回稿等待审阅。 |
+| Google Antigravity CLI | **后台文本任务** | [`antigravity` 使用步骤](docs/assignment.md#antigravity-cli)。用虚构材料实测过 `agy` 单轮收发。默认仅预览，显式发送使用当前账号的额度。回复单独审阅。 |
 | Claude Code、Gemini CLI、Cursor、Copilot、Aider | 支持收发文件时可**人工交接** | 原生派单尚未验证。PATH 发现只记录安装事实。 |
 
 ![GPT 规划、Codex 协调、执行者开发测试、独立 GPT 验收的职责图](docs/assets/zh/roles.svg)
@@ -61,7 +67,15 @@ python3 runqueue.py --db practice.sqlite3 status --brief --format text --lang zh
 python3 runqueue.py --db practice.sqlite3 run-report --lang zh --out run-report.txt
 ```
 
+用 `python3 runqueue.py --db practice.sqlite3 handoff --next --format text --lang zh` 看首选建议、负责人和判断标准。去掉 `--next` 查看逐项交接。Atlas 的提交已签收，产品效果仍需单独核实。[目标变更、补证和用户决策示例](docs/handoff.md)包含如何只读核对已有接力单。目标解读和取舍由协调者提出，程序核对版本与已列明的证据。
+
 `doctor`、`route-preview`、`status` 和 `route-status` 默认输出 JSON。为人阅读时加 `--format text --lang zh`。`plan-draft` 可将自然语言检查需求和明确提供的验收字段整理成待审草案。[四个命令的前后实录](evaluation/results/cli.zh.md) · [实际导出的报告](evaluation/results/run-report.zh.txt) · [草案与授权操作说明](docs/operator-guide.zh.md)
+
+合稿前可用 [`handoff --preflight`](docs/handoff.md#改稿后对照原话和新回执) 对照选定的限制与专题回执。运行 `python3 -S examples/preflight_demo.py` 体验一次漏句和一份编辑中交回的新证据。
+
+加上 `--goals goals.json`，对照独立保存的原始要求逐项查漏。即使清单总数相同，也能指出被其他事项挤掉的目标。跨对话直接协作时，用 [`value-report --threads refs.json`](docs/outcomes.md) 合并请求、回复、读回和使用记录。相同决定只计一次。
+
+用 [`relay-discover`、`--related` 和 `value-report`](docs/outcomes.md) 查找换目录后的接力候选，提示清单外的相关回执，并对比事前计划和实际决定。各项只生成本地报告，不派单、不代签。
 
 ## 效果与证据
 

@@ -93,6 +93,34 @@ class PilotLoopTests(unittest.TestCase):
         path.write_text(json.dumps(response), encoding="utf-8")
         return self.cli("review-import", path)
 
+    def test_scoped_codex_knowledge_rechecked_before_acceptance(self):
+        self.plan(self.project("A"))
+        knowledge = self.root / "knowledge"
+        opts = ["--knowledge", knowledge]
+        draft = self.cli("context-init", self.manifest, *opts)
+        draft["tasks"]["main"]["destinations"]["codex-cli"] = dict(
+            account="local", scope="private source", allow=["goal"], budget=4096, reserve=500)
+        draft["items"]["goal"]["body"] = "Inspect the frozen document"
+        path = self.root / "draft.json"
+        path.write_text(json.dumps(draft))
+        saved = self.cli("context-save", self.manifest, path, *opts)
+        packet = self.cli("context-preview", self.manifest, "--worker", "codex-cli", *opts)
+        receipt = self.reviewable(self.run_plan(*opts), "A")
+        self.assertEqual(self.calls("A"), [packet["body"]])
+        self.assertNotIn("private source", packet["body"])
+        self.assertNotEqual(self.call("run-plan", self.manifest).returncode, 0)
+        draft["parent"] = saved["knowledge_digest"]
+        draft["items"]["goal"]["body"] = "New goal"
+        path.write_text(json.dumps(draft))
+        self.cli("context-save", self.manifest, path, *opts)
+        self.assertEqual(self.run_plan(*opts)["state"], "evidence_attention")
+        path.write_text(json.dumps(self.answered(receipt, "accepted", "old evidence")))
+        self.assertNotEqual(self.call("review-import", path).returncode, 0)
+        self.review(receipt, "changes", "Revise the document")
+        self.reviewable(self.run_plan(*opts), "A")
+        self.assertIn("Revise the document", self.calls("A")[1])
+        self.assertIn("New goal", self.calls("A")[1])
+
     def test_rejected_candidate_requires_fresh_review_before_b_dispatches(self):
         self.plan(self.project("A"), self.project("B"))
         workspace = self.root / "A"

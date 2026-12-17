@@ -16,7 +16,7 @@ from review_packet import _unique_fields
 STATES = {"verified", "declared", "unknown", "unsupported", "stale"}
 SOURCES = {"fixture", "path", "local", "operator", "account/read", "account/rateLimits/read",
            "model/list", "adapter-test", "catalog"}
-ACTIONS = {"inspect", "implement", "test", "audit", "plan"}
+ACTIONS = {"inspect", "implement", "test", "audit", "plan", "draft"}
 EFFORTS = {"low", "medium", "high"}
 FACTS = {"installed", "version", "signed_in", "billing", "quota", "models", "actions", "headless",
          "local_only", "model_pin", "effort_pin", "destination", "run_owner", "resource_owner",
@@ -24,6 +24,13 @@ FACTS = {"installed", "version", "signed_in", "billing", "quota", "models", "act
 FACTS.update(("workspace_write", "observe", "resume", "cancel"))
 BOOLS = {"workspace_write", "observe", "resume", "cancel", "installed", "signed_in", "headless", "local_only", "model_pin", "effort_pin"}
 ENTRY_POINTS = {"codex-cli": "codex", "devin-cli": "devin", "claude-code": "claude"}
+EXTRA_CLI = {"antigravity-cli": "agy", "gemini-cli": "gemini", "cursor-agent": "cursor-agent", "copilot-cli": "copilot",
+             "aider": "aider", "opencode": "opencode", "ollama": "ollama", "doubao-cli": "doubao"}
+# Never run a discovered program or include the installation path in the inventory.
+BUNDLED_CLI = {
+    "codex-cli": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+    "devin-cli": "/Applications/Devin.app/Contents/Resources/app/extensions/windsurf/devin/bin/devin",
+}
 MAX_INT = 9007199254740991
 
 
@@ -168,11 +175,22 @@ def has_fixture_facts(snapshot):
                for fact in ep["facts"].values() for obs in (fact, *fact.get("alternatives", [])))
 
 
-def discover(now):
+def discover(now, *, local=False, tools=None):
     endpoints = []
-    for name, binary in sorted(ENTRY_POINTS.items()):
+    entries = {**ENTRY_POINTS, **EXTRA_CLI} if local else ENTRY_POINTS
+    if tools:
+        extra = read_json(tools)
+        require(local and isinstance(extra, dict) and extra and set(extra).isdisjoint(entries)
+                and all(identifier(k) and identifier(v) for k, v in extra.items()),
+                "Use a mapping of additional unique endpoint IDs to PATH executable names.")
+        entries = {**entries, **extra}
+    for name, binary in sorted(entries.items()):
         facts = {k: {"value": None, "state": "unknown", "source": "local"} for k in sorted(FACTS)}
-        facts["installed"] = {"value": shutil.which(binary) is not None, "state": "verified", "source": "path"}
+        installed, source = shutil.which(binary) is not None, "path"
+        if local and not installed and name in BUNDLED_CLI:
+            path = Path(BUNDLED_CLI[name])
+            installed, source = path.is_file() and os.access(path, os.X_OK), "local"
+        facts["installed"] = {"value": installed, "state": "verified", "source": source}
         endpoints.append(dict(schema="runslip.capability.v1", endpoint_id=name, host_scope=sys.platform + "-" + (os.uname().machine if hasattr(os, "uname") else
                               os.environ.get("PROCESSOR_ARCHITECTURE", "unknown")),
                               adapter_version="inventory-1", account_scope=None, mode="provider",
@@ -186,7 +204,10 @@ def doctor(args):
     if args.at:
         require(args.snapshot, "--at requires an offline --snapshot.")
         instant = utc(args.at)
-    doc = inventory(read_json(args.snapshot)) if args.snapshot else discover(instant)
+    tools = getattr(args, "local_tools", None)
+    require(not tools or args.local, "Use --local with --local-tools.")
+    doc = inventory(read_json(args.snapshot)) if args.snapshot else discover(
+        instant, local=getattr(args, "local", False), tools=tools)
     observations = {ep["endpoint_id"]: {field: effective(ep, field, instant) for field in sorted(ep["facts"])}
                     for ep in doc["endpoints"]}
     result = dict(inventory=doc, snapshot_digest=digest(doc), effective=observations)
@@ -201,6 +222,8 @@ def add_commands(commands):
     parser = commands.add_parser("doctor", help="inspect allowlisted PATH entries or a supplied offline inventory")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--snapshot", help="validate a sanitized inventory without calling any endpoint")
+    source.add_argument("--local", action="store_true", help="also check additional CLIs and known macOS app bundles")
+    parser.add_argument("--local-tools", metavar="FILE", help="additional worker ID to binary name mapping")
     source.add_argument("--codex-metadata", action="store_true", help="read account, limit and model metadata via Codex app-server")
     parser.add_argument("--at", help="fixed UTC clock for an offline snapshot")
     display_options(parser)

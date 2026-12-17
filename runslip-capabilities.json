@@ -91,8 +91,23 @@
     {
       "tool": "Devin CLI / Cloud",
       "status": "planned",
-      "scope": "no RunSlip execution adapter; local metadata observed",
+      "scope": "Read-only local inspection drafts for a separate relay. No native managed executor or Cloud adapter.",
       "evidence": "evaluation/results/tool-observations.json"
+    },
+    {
+      "tool": "Doubao CLI",
+      "status": "offline-verified",
+      "entry": ["doctor --local", "assign", "doubao-draft"],
+      "scope": "POSIX text drafting with explicit approval. Simulated receipt tests only.",
+      "evidence": "tests/test_doubao.py"
+    },
+    {
+      "tool": "Google Antigravity CLI",
+      "status": "real-integration",
+      "entry": ["doctor --local", "assign", "antigravity"],
+      "scope": "POSIX single-turn text tasks. Live trial with a fictional inspection only. No workspace execution or sign-off.",
+      "cost": "uses configured account quota with AI credit overages disabled for this session",
+      "evidence": "docs/assignment.md#antigravity-cli"
     },
     {
       "tool": "Claude Code / Gemini CLI / Cursor / Copilot / Aider",
@@ -114,7 +129,36 @@
         "zh"
       ],
       "default_io": "local PATH or supplied inventory",
+      "local": "additional CLI names and known macOS bundled binaries, no provider calls",
+      "local_tools": "optional extra worker IDs and PATH executable names",
       "provider_metadata": "opt-in only"
+    },
+    "assign": {
+      "output": "runslip.assignment.v1",
+      "knowledge": "v1 optional, v2 required before allocation",
+      "scope": "Batch matching after task decomposition. Named owners, evidence, local draft receipts and optional read-only relay checks",
+      "relay_card": "disabled frozen inspection draft only",
+      "text_locales": ["en", "zh"],
+      "dispatch": false,
+      "approval": false
+    },
+    "context-init": {"scope": "local plan and optional reviewed handoff", "dispatch": false},
+    "context-save": {"scope": "append a private project edition with source fingerprints", "dispatch": false},
+    "context-preview": {"scope": "scoped prompt and optional verified file-session delta", "dispatch": false},
+    "context-record": {"scope": "local delivery, understanding, use or dispute evidence", "approval": false},
+    "context-status": {"scope": "read-only local evidence inspection", "approval": false},
+    "doubao-draft": {
+      "default_io": "preview only",
+      "dispatch": "explicit --send DIGEST",
+      "scope": "one POSIX text draft, frozen inputs or built-in sample",
+      "review": "separate"
+    },
+    "antigravity": {
+      "default_io": "preview only",
+      "dispatch": "explicit --send DIGEST",
+      "scope": "one POSIX text task with frozen inputs or a fictional sample",
+      "actions": ["inspect", "plan", "draft"],
+      "review": "separate"
     },
     "route-preview": {
       "default_output": "json",
@@ -149,6 +193,29 @@
       ],
       "ledger": "existing, read-only",
       "file_policy": "create new only"
+    },
+    "relay-discover": {
+      "output": "runslip.discovery.v1",
+      "ledger": "existing, read-only, scoped relay metadata",
+      "dispatch": false
+    },
+    "value-report": {
+      "output": "runslip.value.v1",
+      "threads": "optional scoped request, reply, read-back and use references",
+      "scope": "local decision baselines, evidence and observed coordination costs",
+      "approval": false
+    },
+    "handoff": {
+      "output": "runslip.handoff.v1",
+      "preflight_output": "runslip.preflight.v1",
+      "goals": "optional independent versioned requirements snapshot",
+      "related": "optional local snapshot with topic and section rules",
+      "default_output": "json",
+      "text_locales": ["en", "zh"],
+      "ledger": "existing, read-only, optional named CodexDevinRelay jobs",
+      "scope": "advisory, local goal context and opt-in evidence verification",
+      "dispatch": false,
+      "approval": false
     },
     "plan-draft": {
       "output": "runslip.plan-draft.v1",

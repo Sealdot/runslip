@@ -1,12 +1,37 @@
 # Changelog
 
-## Unreleased · v0.2 product and evidence
+## Unreleased · v0.3.0 candidate
+
+### Project knowledge
+
+- Add local knowledge editions, task-specific disclosure, source and dependency checks, scoped previews, receipt evidence and verified file-session readback.
+- Match additional user-configured CLI names without launching them. Apply knowledge constraints before assigning workers. Include scoped context in Codex manifests, Devin inspection drafts and the two one-shot text adapters. Legacy v1 usage is unchanged.
+
+### Work allocation
+
+- Match independent tasks as a batch, preserve named owners and reserve specialists for constrained tasks. Add a fictional writing and testing example.
+- Add Doubao CLI discovery and an explicit text drafting adapter with a fixed sample, input hashes, one-shot reservations and local review receipts. Offline tests use a simulated CLI.
+- Add Antigravity CLI discovery and a headless text handoff for inspection, planning and drafting. Check the session before sending. Both text adapters now check each other's pending requests and receipts.
+
+- Add `doctor --local` and [`assign`](docs/assignment.md) to check installation, task boundaries and recent role evidence at intake. Optional local relay checks suppress repeat offers and support disabled inspection drafts. The existing managed execution policy is unchanged.
+
+### Outcome handoffs
+
+- Check the selected items against independently saved requirements with `handoff --preflight … --goals`. Link scoped conversation references to decisions with `value-report --threads`. Repeated reads and follow-up execution keep the same decision count.
+- Add scoped relay discovery, optional preflight matching against a project receipt index, and decision reports separating evidence of action, review and user outcomes. [Usage and boundaries](docs/outcomes.md)
+
+- Compare selected passages and receipts with a particular draft using `handoff --preflight`. The coordinator can record a retained passage, explain a replacement or defer with a reason. [Fictional example](examples/preflight_demo.py)
+- Add a read-only `handoff` command for an existing RunSlip ledger or named CodexDevinRelay jobs. A local context records the user's goal, what would satisfy it, and how it changed. `plan-draft` can carry the stated purpose and deferred scope into a proposal.
+- Use `handoff --next` for one recommended action with an owner and a criterion to check. Use `--decisions` for user choices and requests for authorization. Waiting items can record a verified receipt channel, and the report flags waits without one.
+- Reconcile advice when a goal is replaced, queue state changes, or a referenced file changes. File checks are limited to explicitly selected local paths. The guide includes a fictional replay and criteria for observing real cross-tool handoffs. [Handoff guide](docs/handoff.md)
+
+### Bilingual walkthroughs and evaluation
 
 - Separate English and Chinese entry pages include localized architecture, flow, recovery and role diagrams, with actual PTY recordings of the offline example.
 - Add opt-in text views to four existing JSON commands, a read-only local report export, and an inert natural-language inspection draft. An explicit Codex metadata probe reports account, rate-limit and model observations.
 - Publish reproducible routing and paired-simulation charts, raw results, compatibility boundaries and first-use measurements. [Evidence report](evaluation/results/report.en.md)
 
-## v0.2.0 candidate · offline routing and approval
+## v0.2.0 · 2026-12-04
 
 - Inspect allowlisted CLI installations or a sanitized capability inventory. Preview account, model, effort, permission and budget decisions without opening a ledger.
 - Enroll an idle v1 manifest explicitly. Bind human approval to the plan, snapshot, queue and manifest. Exercise dispatch, recovery and independent review with an offline fixture receiver. Existing unmanaged v1 manifests, SQLite histories and review packets retain their entry points.

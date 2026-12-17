@@ -1,0 +1,42 @@
+{
+  "version": 1, "project": "fictional-library", "revision": "week-1",
+  "goal": "松果图书馆周会决定是否延长试点", "lead": "codex-cli", "reviewer": "editor",
+  "workers": {
+    "devin-cli": {
+      "ready": true, "observed_at": "2026-12-04T03:00:00Z", "expires_at": "2026-12-04T03:10:00Z",
+      "proof": {"read": "demo-1", "draft": "demo-2", "test": "demo-3", "run": "demo-4"},
+      "allow": {"brief": "fictional example", "totals": "fictional example"}, "blocked": {}
+    },
+    "doubao-cli": {
+      "ready": true, "observed_at": "2026-12-04T03:00:00Z", "expires_at": "2026-12-04T03:10:00Z",
+      "proof": {"read": "demo-5", "draft": "demo-6"},
+      "allow": {"brief": "fictional example"}, "blocked": {}
+    }
+  },
+  "tasks": [
+    {
+      "id": "agenda", "owner": "codex-cli", "action": "plan", "state": "owned",
+      "work": "整理会上要决定的问题", "why": "原负责人已在处理",
+      "read": ["notes.md"], "write": ["agenda.md"], "resources": []
+    },
+    {
+      "id": "brief", "action": "draft", "state": "open",
+      "work": "根据已核对的周末记录写建议", "why": "定性建议可以独立起草",
+      "read": ["observations.md"], "write": [], "resources": [],
+      "accept": ["120 字以内说明建议和限制，不补造数字"]
+    },
+    {
+      "id": "totals", "action": "test", "state": "open",
+      "work": "运行汇总脚本的回归测试", "why": "确认人次和人数没有混用",
+      "read": ["tests", "counts.csv"], "write": [], "resources": [],
+      "accept": ["交回去重用例的输入、预期和实测结果"]
+    },
+    {
+      "id": "approval", "action": "audit", "state": "open",
+      "work": "审阅合稿和数据依据", "why": "由指定审阅者决定能否使用",
+      "depends_on": ["agenda", "brief", "totals"],
+      "read": ["agenda.md", "brief.md", "results.md"], "write": [], "resources": [],
+      "accept": ["核对数字和试点范围后明确签收或退回"]
+    }
+  ]
+}

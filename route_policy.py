@@ -50,7 +50,8 @@ def validate(plan):
         require(identifier(step["id"]) and step["id"] not in seen and identifier(step["owner"])
                 and strings(step["depends_on"]) and set(step["depends_on"]) <= seen, "Invalid step or dependency.")
         seen.add(step["id"])
-        roles = {"planner": {"plan"}, "implementer": {"inspect", "implement"}, "tester": {"inspect", "test"},
+        roles = {"planner": {"plan"}, "writer": {"draft"},
+                 "implementer": {"inspect", "implement"}, "tester": {"inspect", "test"},
                  "ops": {"inspect", "test"}, "independent_reviewer": {"audit"}}
         role = step["role"]
         require(isinstance(role, str) and role in roles and isinstance(step["action"], str)

@@ -8,7 +8,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from runqueue import print_json, replay
+from runqueue import history, print_json, replay
 
 
 REASONS = {
@@ -239,12 +239,16 @@ class View:
         if review:
             self.field("Last reviewed submission / candidate", "上次已审提交／候选", f"{review['submission']} / {review['candidate']}")
             self.field("Last review decision", "上次审阅决定", self.phase(review["decision"]))
+            self.field("Review reference", "审阅记录号", review["id"])
 
     def queue(self, data):
         self.line(self.t("Queue head", "当前队首") + "  " + (data["head"] or self.t("none", "无")))
         if "projects" in data:
             for name, p in data["projects"].items():
                 self.line(f"{name}  {self.phase(p['phase'])}")
+                self.field("Original goal", "原始目标", p["goal"])
+                if "plan_id" in p:
+                    self.field("Plan reference", "原计划号", p["plan_id"])
                 self.field("Worker / reviewer", "执行者／审阅者", f"{p['worker'] or '—'} / {p['reviewer']}")
                 if p["phase"] == "queued" and name != data["head"]:
                     self.field("Waiting for head", "等待队首", data["head"])
@@ -252,6 +256,7 @@ class View:
         else:
             self.field("Phase / owner", "阶段／责任人", f"{self.phase(data['phase'])} / {data['owner'] or '—'}")
             if data.get("head_project"):
+                self.field("Original goal", "原始目标", data["head_project"]["goal"])
                 self.attempt(data["head_project"])
             self.field("Queued", "排队中", self.items(data["queued"]))
             self.field("Accepted", "已签收", self.items(data["accepted"]))
@@ -301,6 +306,10 @@ def report(args):
         instant = datetime.now(timezone.utc)
         view.field("Snapshot / approval evaluation (UTC)", "快照及审批评估时间（UTC）", instant.isoformat())
         state = replay(db)
+        for record in history(db):
+            event = record["event"]
+            if event["type"] == "plan":
+                state.projects[event["project"]]["plan_id"] = event["id"]
         view.queue(state.snapshot())
         if enrolled(db):
             view.line("")
@@ -310,8 +319,12 @@ def report(args):
         view.field("Recorded events", "账本事件数", count)
     view.field("Report generated (UTC)", "报告生成时间（UTC）", datetime.now(timezone.utc).isoformat())
     body = "\n".join(view.lines) + "\n"
-    if args.out:
-        target = Path(args.out).expanduser()
+    return publish(body, args.out)
+
+
+def publish(body, out):
+    if out:
+        target = Path(out).expanduser()
         # Publish a complete new file without clobbering another exporter or the ledger.
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
             staged = Path(f.name)
@@ -325,7 +338,8 @@ def report(args):
 
 
 def output(args, data):
-    if args.action == "run-report":
+    if args.action in ("run-report", "handoff", "value-report", "relay-discover") or (
+            args.action == "assign" and args.format == "text"):
         print(data)
     elif getattr(args, "format", "json") == "json":
         print_json(data)
