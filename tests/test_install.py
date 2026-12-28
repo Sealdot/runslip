@@ -107,6 +107,11 @@ class DistributionTests(unittest.TestCase):
                                          "--goals", goals, "--check-root", self.work).stdout)
         self.assertEqual(preflight["goal_coverage"]["missing"], ["reader"])
         self.assertIn("--related", self.call(*args, "handoff", "--help").stdout)
+        weekly = self.work / "weekly.json"
+        weekly.write_text('{"version":1,"projects":{}}')
+        view = json.loads(self.call(*args, "weekly", weekly, "--save-dir", self.work / "reports").stdout)
+        self.assertTrue(Path(view["saved"]).is_file())
+        self.assertIn("--receiver-file", self.call(*args, "receipt-health", "--help").stdout)
         self.assertIn("--after", self.call(*args, "relay-discover", "--help").stdout)
         self.assertTrue((bundle / "docs/handoff.md").is_file())
         self.assertTrue((bundle / "docs/outcomes.md").is_file())
@@ -119,6 +124,13 @@ class DistributionTests(unittest.TestCase):
         split = self.call(*args, "assign", bundle / "examples/assignment.json", "--snapshot", snap,
                           "--at", "2026-12-04T03:00:10Z")
         self.assertEqual([r["decision"] for r in json.loads(split.stdout)["tasks"]], ["keep", "offer", "wait"])
+        self.assertTrue((bundle / "docs/adaptive.md").is_file())
+        self.assertTrue((bundle / "codex_wake.py").is_file())
+        self.assertTrue((bundle / "docs/codex-wake.md").is_file())
+        self.assertIn("--codex-wake", self.call(*args, "doctor", "--help").stdout)
+        proposal = self.call(*args, "assign", bundle / "examples/assignment.json", "--snapshot", snap,
+                             "--at", "2026-12-04T03:00:10Z", "--adaptive", bundle / "examples/adaptive.json")
+        self.assertEqual(json.loads(proposal.stdout)["tasks"][1]["allocation"]["worker"], "example-api")
         writing = self.call(*args, "assign", bundle / "examples/writing.json", "--snapshot",
                             bundle / "examples/writing-inventory.json", "--at", "2026-12-04T03:00:10Z")
         self.assertEqual([r["selected"] for r in json.loads(writing.stdout)["tasks"]],
@@ -127,6 +139,13 @@ class DistributionTests(unittest.TestCase):
         preview = json.loads(self.call(*args, "antigravity", "--sample").stdout)
         self.assertEqual(preview["worker"], "antigravity-cli")
         self.assertFalse(preview["sent"])
+        self.assertTrue((bundle / "docs/devin-review.md").is_file())
+        self.assertIn("--status", self.call(*args, "devin-review", "--help").stdout)
+        self.env.update(HOME=str(self.work), RELAY_STATE_DIR=str(self.work / "offline-relay"))
+        status = self.call(*args, "devin-review", bundle / "examples/devin-review.json",
+                           "empty-search", "--check-root", self.work, "--status")
+        self.assertIsNone(json.loads(status.stdout)["previous"])
+        self.assertFalse(json.loads(status.stdout)["sent"])
         self.assertFalse((self.work / "never-created").exists())
 
     @POSIX

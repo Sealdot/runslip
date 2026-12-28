@@ -4,6 +4,8 @@
 
 使用[知识交接](context-usage.md)时，分工和实际派单使用相同的 `--knowledge DIR`、`--check-root DIR` 及本机工具清单。分工计划 v2 强制绑定档案。工具名与职责分开，按本机核实的入口、能力与接收范围匹配。v1 原有用法保持有效。
 
+需要从原话拆分、同一 AI 开多个会话或在升级后重新比较人选时，见[按任务选择模型和会话](adaptive.md)。普通分工仍按现有执行者和优先能力排序。对于文字已说明但计划未绑定的前置条件，先核实 `dependency_unclear`。
+
 ## 先看一例
 
 虚构项目 Atlas 正在开发离线地图。图例已经冻结，可以独立对照源文件。离线重开测试则要等阅读器完成。运行以下命令只读两个示例文件。
@@ -73,6 +75,10 @@ python3 runqueue.py --db RELAY_DB antigravity PLAN TASK --relay --check-root FRO
 
 一次虚构样例实测中，`agy 1.5.32` 返回了两项正确修正，东馆周末到馆合计 80 人次，无法据此推断全市人数或独立访客数。回复含标点、不含空白共 103 个字符，超过 100 字的要求。这里验证了收发和静态核对，篇幅仍需复核。[离线测试](../tests/test_antigravity.py)使用模拟命令行。
 
+### Devin Fable 独立后台审阅
+
+选中 `devin-cli` 时按[后台审阅指南](devin-review.md)先用 `devin-review PLAN TASK --check-root REVIEW_DIR --status` 查原单。有本机接力库时加上全局 `--db RELAY_DB` 和子命令选项 `--relay`。获准后由 `devin-review` 统一办理登记、独立调用、收稿，保留原审阅者的签收权。下方的手工接力是另一种交接方式，同一事项只能选一种。豆包、Antigravity 和 Devin 共用事项编号查重。
+
 ### 可选的本机接力单
 
 已有独立且获准的复核目录时，只在目录中放最少的冻结输入。为任务提供 `files`，逐个将 `read` 的相对文件名映射到小写 SHA-256。仅当实时建议为 devin-cli 的 inspect，且无写入、运行和独占资源要求时可以起草。
@@ -86,6 +92,8 @@ python3 runqueue.py --db RELAY_DB assign PLAN --relay --relay-card TASK --check-
 命令按指定目录复核摘要，通过标准输出交回未放行的草稿。工作说明与验收项会进入草稿，只填可分享内容。私有理由、其他任务和能力凭据留在计划中。草稿没有自动回传对话，`safe_to_resume` 为 false。协调者用另行配置的本地接力工具核实状态和信任，确认无在途操作、旧执行者已交出本项、目录仍一致并有授权后，才能更新检查点并办理派发。原单存在时查收原回执，不换 ID 重发。只读要求写入任务范围，执行隔离和权限由实际执行端提供。
 
 ## English quick reference
+
+For a scoped Fable inspection, follow [the background workflow](devin-review.md#english-quick-reference). Check `devin-review ... --status` first. Use one delivery path per task. A manual relay card for the same work blocks a fresh session.
 
 Run `python3 runqueue.py doctor --local` to check CLI installations without launching a provider. At intake the coordinator scopes independent tasks and records current authorization, availability, evidence and known denials for each worker. Replay [the example](../examples/assignment.json) with the first command above and `--lang en`. The active author keeps the reader. A worker with verified legend experience can check the frozen sample. Reopening the map waits for the reader.
 

@@ -1,0 +1,322 @@
+{
+  "source": "https://raw.githubusercontent.com/SWE-bench/experiments/40f164d5b8f1d249bf95a6df8b74b577fd8e519d/evaluation/verified",
+  "cohort": "20260217_mini-v2.0.0_",
+  "train": 344,
+  "held_out": 156,
+  "repositories": 12,
+  "best_training": "claude-4-5-opus-high",
+  "cheapest_training": "gpt-5-mini",
+  "cheapest_within_3pp_training": "minimax-2-5-high",
+  "training": {
+    "claude-4-5-haiku-high": {
+      "solved": 229,
+      "cost": 111.982
+    },
+    "claude-4-5-opus-high": {
+      "solved": 265,
+      "cost": 250.8112
+    },
+    "claude-4-5-sonnet-high": {
+      "solved": 248,
+      "cost": 222.5056
+    },
+    "claude-4-6-opus": {
+      "solved": 263,
+      "cost": 188.7199
+    },
+    "deepseek-3-2-high": {
+      "solved": 238,
+      "cost": 155.8918
+    },
+    "gemini-3-flash-high": {
+      "solved": 258,
+      "cost": 122.0132
+    },
+    "glm-5-high": {
+      "solved": 250,
+      "cost": 187.2165
+    },
+    "gpt-5-2-high": {
+      "solved": 251,
+      "cost": 159.2489
+    },
+    "gpt-5-mini": {
+      "solved": 199,
+      "cost": 16.0925
+    },
+    "kimi-k2-5-high": {
+      "solved": 241,
+      "cost": 48.2157
+    },
+    "minimax-2-5-high": {
+      "solved": 259,
+      "cost": 24.8691
+    }
+  },
+  "policies": {
+    "0": {
+      "solved": 114,
+      "cost": 97.6927,
+      "wins": 4,
+      "losses": 9,
+      "change_pp": -3.21,
+      "saving_pct": 22.55,
+      "bootstrap_repo_pp": [
+        -6.34,
+        1.25
+      ],
+      "by_repo": {
+        "astropy__astropy": "claude-4-5-opus-high",
+        "django__django": "claude-4-6-opus",
+        "matplotlib__matplotlib": "claude-4-5-opus-high",
+        "mwaskom__seaborn": "claude-4-5-opus-high",
+        "pallets__flask": "claude-4-5-opus-high",
+        "psf__requests": "gemini-3-flash-high",
+        "pydata__xarray": "claude-4-6-opus",
+        "pylint-dev__pylint": "gemini-3-flash-high",
+        "pytest-dev__pytest": "gpt-5-2-high",
+        "scikit-learn__scikit-learn": "claude-4-5-opus-high",
+        "sphinx-doc__sphinx": "claude-4-5-opus-high",
+        "sympy__sympy": "claude-4-6-opus"
+      }
+    },
+    "3": {
+      "solved": 120,
+      "cost": 46.0096,
+      "wins": 6,
+      "losses": 5,
+      "change_pp": 0.64,
+      "saving_pct": 63.53,
+      "bootstrap_repo_pp": [
+        -4.48,
+        2.97
+      ],
+      "by_repo": {
+        "astropy__astropy": "claude-4-5-opus-high",
+        "django__django": "minimax-2-5-high",
+        "matplotlib__matplotlib": "glm-5-high",
+        "mwaskom__seaborn": "minimax-2-5-high",
+        "pallets__flask": "minimax-2-5-high",
+        "psf__requests": "claude-4-6-opus",
+        "pydata__xarray": "claude-4-6-opus",
+        "pylint-dev__pylint": "gemini-3-flash-high",
+        "pytest-dev__pytest": "gpt-5-2-high",
+        "scikit-learn__scikit-learn": "claude-4-6-opus",
+        "sphinx-doc__sphinx": "minimax-2-5-high",
+        "sympy__sympy": "claude-4-6-opus"
+      }
+    }
+  },
+  "fixed": {
+    "claude-4-5-haiku-high": {
+      "solved": 104,
+      "cost": 53.4802
+    },
+    "claude-4-5-opus-high": {
+      "solved": 119,
+      "cost": 126.1428
+    },
+    "claude-4-5-sonnet-high": {
+      "solved": 109,
+      "cost": 106.4426
+    },
+    "claude-4-6-opus": {
+      "solved": 115,
+      "cost": 87.0415
+    },
+    "deepseek-3-2-high": {
+      "solved": 112,
+      "cost": 68.0314
+    },
+    "gemini-3-flash-high": {
+      "solved": 121,
+      "cost": 55.9689
+    },
+    "glm-5-high": {
+      "solved": 114,
+      "cost": 79.9781
+    },
+    "gpt-5-2-high": {
+      "solved": 113,
+      "cost": 77.5347
+    },
+    "gpt-5-mini": {
+      "solved": 82,
+      "cost": 7.5081
+    },
+    "kimi-k2-5-high": {
+      "solved": 113,
+      "cost": 25.0611
+    },
+    "minimax-2-5-high": {
+      "solved": 120,
+      "cost": 11.7759
+    }
+  },
+  "supplementary_5fold": {
+    "folds": [
+      {
+        "n": 105,
+        "results": {
+          "adaptive_0": {
+            "solved": 79,
+            "cost": 45.0017
+          },
+          "adaptive_3": {
+            "solved": 79,
+            "cost": 12.6409
+          },
+          "best_training": {
+            "model": "gemini-3-flash-high",
+            "solved": 77,
+            "cost": 35.3329
+          },
+          "cheapest_within_3pp_training": {
+            "model": "minimax-2-5-high",
+            "solved": 79,
+            "cost": 7.302
+          },
+          "cheapest_training": {
+            "model": "gpt-5-mini",
+            "solved": 53,
+            "cost": 5.227
+          }
+        }
+      },
+      {
+        "n": 103,
+        "results": {
+          "adaptive_0": {
+            "solved": 80,
+            "cost": 30.4146
+          },
+          "adaptive_3": {
+            "solved": 78,
+            "cost": 15.4079
+          },
+          "best_training": {
+            "model": "claude-4-5-opus-high",
+            "solved": 79,
+            "cost": 67.6476
+          },
+          "cheapest_within_3pp_training": {
+            "model": "minimax-2-5-high",
+            "solved": 77,
+            "cost": 7.7982
+          },
+          "cheapest_training": {
+            "model": "gpt-5-mini",
+            "solved": 66,
+            "cost": 4.1882
+          }
+        }
+      },
+      {
+        "n": 99,
+        "results": {
+          "adaptive_0": {
+            "solved": 75,
+            "cost": 23.8952
+          },
+          "adaptive_3": {
+            "solved": 76,
+            "cost": 13.2337
+          },
+          "best_training": {
+            "model": "claude-4-5-opus-high",
+            "solved": 77,
+            "cost": 71.4597
+          },
+          "cheapest_within_3pp_training": {
+            "model": "minimax-2-5-high",
+            "solved": 75,
+            "cost": 7.4087
+          },
+          "cheapest_training": {
+            "model": "gpt-5-mini",
+            "solved": 57,
+            "cost": 4.7259
+          }
+        }
+      },
+      {
+        "n": 98,
+        "results": {
+          "adaptive_0": {
+            "solved": 70,
+            "cost": 45.3515
+          },
+          "adaptive_3": {
+            "solved": 73,
+            "cost": 16.7311
+          },
+          "best_training": {
+            "model": "claude-4-5-opus-high",
+            "solved": 71,
+            "cost": 84.0024
+          },
+          "cheapest_within_3pp_training": {
+            "model": "minimax-2-5-high",
+            "solved": 72,
+            "cost": 7.9223
+          },
+          "cheapest_training": {
+            "model": "gpt-5-mini",
+            "solved": 48,
+            "cost": 4.9535
+          }
+        }
+      },
+      {
+        "n": 95,
+        "results": {
+          "adaptive_0": {
+            "solved": 76,
+            "cost": 45.9498
+          },
+          "adaptive_3": {
+            "solved": 77,
+            "cost": 24.2763
+          },
+          "best_training": {
+            "model": "claude-4-5-opus-high",
+            "solved": 75,
+            "cost": 69.8849
+          },
+          "cheapest_within_3pp_training": {
+            "model": "minimax-2-5-high",
+            "solved": 76,
+            "cost": 6.2139
+          },
+          "cheapest_training": {
+            "model": "gpt-5-mini",
+            "solved": 57,
+            "cost": 4.5061
+          }
+        }
+      }
+    ],
+    "totals": {
+      "adaptive_0": {
+        "solved": 380,
+        "cost": 190.6128
+      },
+      "adaptive_3": {
+        "solved": 383,
+        "cost": 82.2899
+      },
+      "best_training": {
+        "solved": 379,
+        "cost": 328.3275
+      },
+      "cheapest_within_3pp_training": {
+        "solved": 379,
+        "cost": 36.6451
+      },
+      "cheapest_training": {
+        "solved": 281,
+        "cost": 23.6007
+      }
+    }
+  }
+}

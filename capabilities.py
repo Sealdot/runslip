@@ -211,6 +211,9 @@ def doctor(args):
     observations = {ep["endpoint_id"]: {field: effective(ep, field, instant) for field in sorted(ep["facts"])}
                     for ep in doc["endpoints"]}
     result = dict(inventory=doc, snapshot_digest=digest(doc), effective=observations)
+    if getattr(args, "codex_wake", False):
+        from codex_wake import check
+        result["codex_wake"] = check()
     if args.codex_metadata:
         from codex_metadata import read_metadata
         result["codex_metadata"] = read_metadata()
@@ -224,6 +227,8 @@ def add_commands(commands):
     source.add_argument("--snapshot", help="validate a sanitized inventory without calling any endpoint")
     source.add_argument("--local", action="store_true", help="also check additional CLIs and known macOS app bundles")
     parser.add_argument("--local-tools", metavar="FILE", help="additional worker ID to binary name mapping")
+    source.add_argument("--codex-wake", action="store_true",
+                        help="check the local Codex daemon without starting it or sending a message")
     source.add_argument("--codex-metadata", action="store_true", help="read account, limit and model metadata via Codex app-server")
     parser.add_argument("--at", help="fixed UTC clock for an offline snapshot")
     display_options(parser)

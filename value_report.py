@@ -1,12 +1,13 @@
 """Evaluate independent decisions against a prior plan, without changing any ledger."""
 
 import json
+import re
 from collections import Counter
 from datetime import datetime, timezone
 
 from cli_views import View, display_options, publish
 from discovery import read_object
-from handoff import text, validate_fields
+from handoff import ACTIONS, USER_ACTIONS, text, validate_fields
 from runqueue import require
 from thread_evidence import exchanges, render_exchanges
 
@@ -28,6 +29,15 @@ STAGES = ("proposed", "delivered", "taken")
 RESULT_FIELDS = ("evidence", "found_by", "action", "proof", "reason", "review", "delivery", "acceptance",
                  "user_outcome")
 KEY = ("project", "goal", "decision")
+SIGNAL_FIELDS = {
+    "gap": ("next",),
+    "authorize": ("question", "if_wait"),
+    "decide": ("question", "if_wait"),
+    "running": ("proof",),
+    "handled": ("proof",),
+    "wait": ("trigger",),
+    "stop": ("trigger",),
+}
 
 
 def timestamp(value):
@@ -210,16 +220,103 @@ def render(data, lang):
     return "\n".join(view.lines)
 
 
+def next_view(records, signals):
+    """Match one current judgment per registration, independently of outcome scoring."""
+    baselines = {}
+    for item in records:
+        validate(item)
+        require(item["cohort"] in ("same_tool", "cross_tool") and "baseline" in item and "result" not in item,
+                "Use only live registrations without results for --next.")
+        key = tuple(item[k] for k in KEY)
+        require(all(s == s.strip() for s in key) and key not in baselines,
+                "Expected unique, unpadded registration keys.")
+        baselines[key] = item["baseline"]
+    require(baselines, "Supply at least one registered baseline for --next.")
+
+    matched = {}
+    for signal in signals:
+        state = signal.get("state") if isinstance(signal, dict) else None
+        require(text(state) and state in SIGNAL_FIELDS, "Unknown decision signal state.")
+        validate_fields(signal, (*KEY, "evidence", "basis", "owner", "state", "reason", *SIGNAL_FIELDS[state]))
+        key = tuple(signal[k] for k in KEY)
+        require(key in baselines, "No registration for this project, goal version and decision.")
+        require(key not in matched, "Duplicate or conflicting signals for one decision.")
+        require(re.fullmatch(r"[\w./:-]+@[\w.:-]+", signal["evidence"])
+                and signal["basis"] == signal["evidence"],
+                "Check the current evidence ID@revision and reassess stale judgments.")
+        if state == "running":
+            require(re.fullmatch(r"run:[\w./@:-]+", signal["proof"]), "Expected a run:ID execution record.")
+        if state == "handled":
+            require(re.fullmatch(r"(action|decision):[\w./@:-]+", signal["proof"]),
+                    "Expected an action:ID or decision:ID record.")
+        matched[key] = signal
+
+    # Keep registration order within each group. A user question must not hide
+    # an independent check already within the original owner's authority.
+    gaps, questions, inactive = [], [], []
+    for key, baseline in baselines.items():
+        if key not in matched:
+            continue
+        signal = matched[key]
+        if signal["state"] in USER_ACTIONS or signal["state"] == "gap":
+            target = gaps if signal["state"] == "gap" else questions
+            target.append(dict(signal, plan=baseline["plan"], source=baseline["source"], until=baseline["success"]))
+        else:
+            inactive.append(signal)
+    return dict(schema="runslip.value.next.v1", advisory_only=True,
+                recommendation=next(iter(gaps or questions), None), user_decisions=questions,
+                gap_count=len(gaps), unverified_count=len(baselines) - len(matched), inactive=inactive)
+
+
+def render_next(data, lang):
+    view = View(lang)
+    t = view.t
+    first = data["recommendation"]
+    missing = data["unverified_count"]
+    if missing:
+        view.line(t(f"{missing} unverified. Without current signals, the need for action remains unknown.",
+                    f"未核实 {missing} 项。缺少当前信号，尚不能判断这些事项是否需要接续。"))
+    if not first:
+        if not missing:
+            view.line(t("No additional action. Revisit on new evidence.", "暂无需追加的行动，有新证据再看。"))
+        rows = [s for s in data["inactive"] if s["state"] in ("wait", "stop")][:1]
+    else:
+        rows = ([first] if first["state"] == "gap" else []) + data["user_decisions"]
+    for row in rows:
+        state = row["state"]
+        if state in USER_ACTIONS and row == data["user_decisions"][0]:
+            view.line(t("For the user to decide", "需用户决定"))
+        label = t("Verify the missing evidence", "补核原成功条件") if state == "gap" else t(*ACTIONS[state])
+        if row == first:
+            label = t("First recommendation", "首选建议") + " · " + label
+        view.line(" · ".join([label, *(row[k] for k in KEY)]))
+        for key, en, zh in (("plan", "Original plan", "原计划"), ("source", "Source", "原出处"),
+                            ("evidence", "Evidence", "证据版本"), ("reason", "Reason", "依据"),
+                            ("owner", "Original owner", "原负责人"), ("next", "Next step", "下一步"),
+                            ("question", "Question", "待决定"), ("if_wait", "If deferred", "暂不决定的影响"),
+                            ("until", "Success criterion", "原成功条件"), ("trigger", "Revisit when", "再看条件")):
+            if key in row:
+                view.field(en, zh, row[key])
+    return "\n".join(view.lines)
+
+
 def command(args):
     require(args.files or args.threads, "Supply decisions or --threads FILE.")
     require(not (args.register and args.threads), "Register decisions before consulting thread evidence.")
+    require(not (args.next and args.threads), "Use --next with registrations only, without --threads.")
+    require(not args.signals or (args.next and len(args.signals) == 1), "Use one --signals FILE with --next.")
     records = []
     for path in args.files:
         data = read_object(path)
         require(set(data) == {"version", "decisions"} and isinstance(data["decisions"], list),
                 "Expected version 1 and a decisions array.")
         records.extend(data["decisions"])
-    if args.register:
+    if args.next:
+        snapshot = read_object(args.signals[0]) if args.signals else {"version": 1, "signals": []}
+        require(set(snapshot) == {"version", "signals"} and isinstance(snapshot["signals"], list),
+                "Expected version 1 and a signals array.")
+        output = next_view(records, snapshot["signals"])
+    elif args.register:
         require(records and args.out and args.format == "json", "Use --register with --out and JSON output.")
         for item in records:
             validate(item, register=True)
@@ -227,7 +324,8 @@ def command(args):
         output = dict(version=1, decisions=records)
     else:
         output = report(records, [read_object(path) for path in args.threads])
-    body = render(output, args.lang) if args.format == "text" else json.dumps(output, ensure_ascii=False, indent=2)
+    renderer = render_next if args.next else render
+    body = renderer(output, args.lang) if args.format == "text" else json.dumps(output, ensure_ascii=False, indent=2)
     return publish(body + "\n", args.out)
 
 
@@ -236,7 +334,10 @@ def add_commands(commands):
     p.add_argument("files", nargs="*", help="private decision observations")
     p.add_argument("--threads", action="append", default=[], metavar="FILE",
                    help="join references from selected conversations (repeat for updates)")
-    p.add_argument("--register", action="store_true", help="timestamp new baselines before reading results")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--register", action="store_true", help="timestamp new baselines before reading results")
+    mode.add_argument("--next", action="store_true", help="show one pre-delivery recommendation and user decisions")
+    p.add_argument("--signals", action="append", metavar="FILE", help="current verified facts for --next")
     p.add_argument("--out", help="export to a new local file")
     display_options(p)
     p.set_defaults(offline_handler=command)

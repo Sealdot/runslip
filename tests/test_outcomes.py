@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 
 from discovery import discover
-from value_report import report
+from value_report import next_view, report
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -246,6 +246,133 @@ class ValueTest(LocalTest):
         self.cli("value-report", out, "--register", "--out", file, ok=False)
         self.assertEqual(before, out.read_bytes())
         self.assertIn("事前登记", self.cli("value-report",out,"--format","text","--lang","zh"))
+
+
+class NextValueTest(LocalTest):
+    def setUp(self):
+        super().setUp()
+        self.key = dict(project="atlas", goal="offline-v2", decision="ship")
+        self.baseline = dict(plan="claim support", success="reopen offline", source="draft 2")
+        self.case = dict(self.key, cohort="same_tool", baseline=dict(self.baseline, at=EARLY))
+        self.fact = dict(self.key, evidence="check-7@2", basis="check-7@2", owner="reader team",
+                         reason="only export tested")
+        self.gap = dict(self.fact, state="gap", next="try the original file offline")
+        self.question = dict(self.fact, state="authorize", question="Allow device access?",
+                             if_wait="device check remains blocked")
+
+    def test_register_then_preview_leaves_files_ledger_and_measures_unchanged(self):
+        plan = dict(self.case, baseline=self.baseline)
+        path = self.write("plan.json", dict(version=1, decisions=[plan]))
+        start = self.root / "start.json"
+        self.cli("value-report", path, "--register", "--out", start)
+        signals = self.write("signals.json", dict(version=1, signals=[self.gap]))
+        originals = [p.read_bytes() for p in (start, signals)]
+        before = self.cli("value-report", start)
+        args = ["value-report", start, "--next"]
+        quiet = self.cli(*args)
+        self.assertEqual(quiet["unverified_count"], 1)
+        self.assertIsNone(quiet["recommendation"])
+        self.assertFalse(quiet["user_decisions"])
+        args.extend(["--signals", signals])
+        data = self.cli(*args)
+        self.assertTrue(data["advisory_only"])
+        self.assertNotIn("cohorts", data)
+        self.assertEqual(data["recommendation"], dict(self.gap, plan="claim support",
+                                                      source="draft 2", until="reopen offline"))
+        self.assertIn("First recommendation", self.cli(*args, "--format", "text"))
+        self.assertEqual(before, self.cli("value-report", start))
+        self.assertFalse(self.db.exists())
+        self.cli(*args, "--out", start, ok=False)
+        self.assertEqual(originals, [p.read_bytes() for p in (start, signals)])
+
+    def test_one_action_in_registration_order_and_only_genuine_user_questions(self):
+        cases = [self.case, dict(self.case, project="birch", cohort="cross_tool"),
+                 dict(self.case, decision="scope"), dict(self.case, goal="offline-v3")]
+        signals = [dict(self.gap, goal="offline-v3", next="other check"),
+                   dict(self.question, decision="scope", state="decide", question="Limit support?"),
+                   dict(self.gap, project="birch", owner="Birch tester"), self.question]
+        start = self.write("start.json", dict(version=1, decisions=cases))
+        args = ["value-report", start, "--next", "--signals", self.write("s.json", dict(version=1, signals=signals))]
+        data = self.cli(*args)
+        self.assertEqual(data["gap_count"], 2)
+        self.assertEqual(data["recommendation"]["owner"], "Birch tester")
+        self.assertEqual([r["state"] for r in data["user_decisions"]], ["authorize", "decide"])
+        body = self.cli(*args, "--format", "text", "--lang", "zh")
+        self.assertEqual(body.count("首选建议"), 1)
+        self.assertNotIn("other check", body)
+        for phrase in ("需用户决定", "Birch tester", "reopen offline", "Limit support?", self.question["if_wait"]):
+            self.assertIn(phrase, body)
+        only = next_view([self.case], [self.question])
+        self.assertEqual(only["recommendation"], only["user_decisions"][0])
+
+    def test_missing_signals_are_unknown_even_alongside_a_verified_gap(self):
+        cases = [self.case, dict(self.case, project="birch"), dict(self.case, project="clover")]
+        start = self.write("start.json", dict(version=1, decisions=cases))
+        signals = self.write("signals.json", dict(version=1, signals=[self.gap]))
+        for missing, flags in ((3, []), (2, ["--signals", signals])):
+            args = ["value-report", start, "--next", *flags]
+            data = self.cli(*args)
+            self.assertEqual(data["unverified_count"], missing)
+            self.assertFalse(data["user_decisions"])
+            body = self.cli(*args, "--format", "text", "--lang", "zh")
+            self.assertIn(f"未核实 {missing} 项", body)
+            self.assertIn("尚不能判断", body)
+            self.assertNotIn("暂无需追加", body)
+            self.assertEqual(body.count("首选建议"), 3 - missing)
+            self.assertIn(f"{missing} unverified", self.cli(*args, "--format", "text"))
+
+    def test_do_not_reopen_or_reuse_a_judgment_after_revision_change(self):
+        for state, proof in (("handled", "action:revision-3"), ("handled", "decision:review-4"),
+                             ("running", "run:device-42")):
+            fact = dict(self.fact, state=state, proof=proof)
+            data = next_view([self.case], [fact])
+            self.assertIsNone(data["recommendation"])
+            self.assertEqual(data["user_decisions"], [])
+            self.assertEqual(data["inactive"], [fact])
+            for signals in ([fact, self.question], [self.gap, fact], [dict(fact, evidence="check-7@3")]):
+                with self.subTest(signals=signals), self.assertRaises(ValueError):
+                    next_view([self.case], signals)
+        fresh = dict(self.gap, evidence="check-7@3", basis="check-7@3")
+        self.assertEqual(next_view([self.case], [fresh])["recommendation"]["evidence"], "check-7@3")
+
+    def test_wait_or_stop_gives_revisit_condition_without_an_action(self):
+        start = self.write("start.json", dict(version=1, decisions=[self.case]))
+        for state in ("wait", "stop"):
+            fact = dict(self.fact, state=state, trigger="new device record")
+            args = ["value-report", start, "--next", "--signals", self.write("s.json", dict(version=1, signals=[fact]))]
+            self.assertIsNone(self.cli(*args)["recommendation"])
+            body = self.cli(*args, "--format", "text", "--lang", "zh")
+            self.assertIn(fact["trigger"], body)
+            self.assertNotIn("首选建议", body)
+
+    def test_fail_closed_on_unknown_conflicting_or_incomplete_evidence(self):
+        for update in (dict(project="birch"), dict(goal="offline-v3"), dict(decision="other"),
+                       dict(basis="check-7@1"), dict(evidence="check", basis="check"),
+                       dict(owner=" "), dict(reason=None), dict(next=["command"]), dict(command="send"),
+                       dict(state="received"), dict(state="notified"), dict(state="improved"), dict(state=[])):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                next_view([self.case], [dict(self.gap, **update)])
+        for fact in (None, dict(self.fact, state="running"), dict(self.fact, state="handled", proof="notified"),
+                     dict(self.fact, state="running", proof="received:1"),
+                     dict(self.fact, state="handled", proof="self:1"), dict(self.fact, state="decide"),
+                     dict(self.fact, state="wait"), dict(self.fact, state="gap")):
+            with self.subTest(fact=fact), self.assertRaises(ValueError):
+                next_view([self.case], [fact])
+        for records in ([], [self.case, self.case], [dict(self.case, result=dict(at=NOW))],
+                        [dict(self.key, cohort="same_tool")], [dict(self.case, cohort="replay")]):
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                next_view(records, [])
+        with self.assertRaises(ValueError):
+            next_view([self.case], [self.gap, self.gap])
+
+    def test_signal_input_is_exclusive_and_strict(self):
+        start = self.write("start.json", dict(version=1, decisions=[self.case]))
+        path = self.write("s.json", dict(version=1, signals=[self.gap]))
+        for flags in ([], ["--next", "--register"], ["--next", "--threads", path], ["--next", "--signals", path]):
+            self.cli("value-report", start, "--signals", path, *flags, ok=False)
+        for bad in (dict(version=True, signals=[]), dict(version=1, signals=[], command="run"),
+                    dict(version=1, signals={})):
+            self.cli("value-report", start, "--next", "--signals", self.write("bad.json", bad), ok=False)
 
 
 class ThreadEvidenceTest(LocalTest):

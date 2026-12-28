@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "project": "atlas",
+  "revision": "export-r3",
+  "goal": "Reopen an exported map offline and check its legend.",
+  "max_parallel": 2,
+  "workers": {
+    "fixture-worker": {
+      "slots": 1,
+      "models": {
+        "fictional-code": {
+          "version": "demo-1",
+          "proof": "fictional model receipt",
+          "modes": [
+            "fresh",
+            "continue",
+            "fork"
+          ],
+          "tasks": [
+            "legend"
+          ]
+        }
+      }
+    },
+    "example-api": {
+      "slots": 2,
+      "models": {
+        "fictional-code": {
+          "version": "demo-1",
+          "proof": "fictional model receipt",
+          "modes": [
+            "fresh",
+            "continue",
+            "fork"
+          ],
+          "tasks": [
+            "legend"
+          ]
+        }
+      }
+    }
+  },
+  "tasks": {
+    "legend": {
+      "topic": "legends",
+      "intent": "independent",
+      "benefit": 8,
+      "cost": 2
+    }
+  },
+  "history": [
+    {
+      "worker": "fixture-worker",
+      "model": "fictional-code",
+      "version": "demo-1",
+      "action": "inspect",
+      "topic": "legends",
+      "run": "fixture-worker-0",
+      "at": "2026-12-03T13:00:00Z",
+      "ok": true,
+      "evidence": "fictional verification 0"
+    },
+    {
+      "worker": "fixture-worker",
+      "model": "fictional-code",
+      "version": "demo-1",
+      "action": "inspect",
+      "topic": "legends",
+      "run": "fixture-worker-1",
+      "at": "2026-12-03T13:00:00Z",
+      "ok": false,
+      "evidence": "fictional verification 1"
+    },
+    {
+      "worker": "fixture-worker",
+      "model": "fictional-code",
+      "version": "demo-1",
+      "action": "inspect",
+      "topic": "legends",
+      "run": "fixture-worker-2",
+      "at": "2026-12-03T13:00:00Z",
+      "ok": true,
+      "evidence": "fictional verification 2"
+    },
+    {
+      "worker": "example-api",
+      "model": "fictional-code",
+      "version": "demo-1",
+      "action": "inspect",
+      "topic": "legends",
+      "run": "example-api-0",
+      "at": "2026-12-03T13:00:00Z",
+      "ok": true,
+      "evidence": "fictional verification 0"
+    },
+    {
+      "worker": "example-api",
+      "model": "fictional-code",
+      "version": "demo-1",
+      "action": "inspect",
+      "topic": "legends",
+      "run": "example-api-1",
+      "at": "2026-12-03T13:00:00Z",
+      "ok": true,
+      "evidence": "fictional verification 1"
+    },
+    {
+      "worker": "example-api",
+      "model": "fictional-code",
+      "version": "demo-1",
+      "action": "inspect",
+      "topic": "legends",
+      "run": "example-api-2",
+      "at": "2026-12-03T13:00:00Z",
+      "ok": true,
+      "evidence": "fictional verification 2"
+    }
+  ]
+}

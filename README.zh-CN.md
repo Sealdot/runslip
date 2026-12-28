@@ -44,13 +44,15 @@ python3 runqueue.py route-preview examples/route-choices.json --snapshot example
 
 开工时用 `python3 runqueue.py doctor --local` 查本机入口，再用 [`assign` 主动分工](docs/assignment.md)区分已有归属、能独立验收的工作和必须等待的依赖。协调者提供本轮权限和能力证据。建议本身不会启动模型。
 
+**按任务选择模型和会话**　用 `plan-draft --split` 从需求起草可复核的任务。可选的 [`assign --adaptive`](docs/adaptive.md) 每次按当前模型版本、实际回执和并行容量重新分配，区分新开、接续、分支和重启。参见[公开数据回放与局限](evaluation/results/adaptive.md)。
+
 | 工具或入口 | 接入方式 | 已有证据与边界 |
 |---|---|---|
 | Codex CLI | **真实执行**，POSIX v1 清单入口 | 使用已登录的 CLI 启动绑定的 `codex exec`。v0.1.0 实跑两个项目。新开真实任务会使用所配置账户的权益。[试跑记录](https://github.com/Sealdot/runslip/releases/tag/v0.1.0) |
 | Codex app-server | **真实元数据读取**，显式启用 | `doctor --codex-metadata` 可读登录、套餐、返回的额度窗口、模型和原生推理档。生成时实际采用的模型与档位仍需单独实跑核验。[核验范围](evaluation/results/tools.zh.md) |
 | 本地夹具执行端 | **离线验证** | 检查批准范围内的冻结字节，给出本地回执后等待验收。附带示例中的订阅端与 API 端均为虚构数据。 |
 | GPT／ChatGPT | **人工交接** | 操作者将审阅包及冻结文件交给指定对话，核对来源后导入实际回复。 |
-| Devin CLI／Cloud | **本机接力单草稿** | `assign --relay-card` 可为冻结文件起草只读任务。实际启动和回收需要另行配置的本机接力工具。原生受管执行和 Cloud 接入仍在计划中。 |
+| Devin CLI／Cloud | **独立后台审阅** | [`devin-review`](docs/devin-review.md) 用 Devin Fable 静态审阅冻结文件。先查 `--status`，默认仅预览，明确发送才使用当前账号额度。受管执行和 Cloud 接入仍在计划中。 |
 | 豆包 CLI | **文本起草，离线验证** | [分工示例和派发步骤](docs/assignment.md#撰稿与核算如何分工)。`doubao-draft` 默认只预览，显式发送会使用豆包账号并将指定材料传给豆包。回稿等待审阅。 |
 | Google Antigravity CLI | **后台文本任务** | [`antigravity` 使用步骤](docs/assignment.md#antigravity-cli)。用虚构材料实测过 `agy` 单轮收发。默认仅预览，显式发送使用当前账号的额度。回复单独审阅。 |
 | Claude Code、Gemini CLI、Cursor、Copilot、Aider | 支持收发文件时可**人工交接** | 原生派单尚未验证。PATH 发现只记录安装事实。 |
@@ -76,6 +78,8 @@ python3 runqueue.py --db practice.sqlite3 run-report --lang zh --out run-report.
 加上 `--goals goals.json`，对照独立保存的原始要求逐项查漏。即使清单总数相同，也能指出被其他事项挤掉的目标。跨对话直接协作时，用 [`value-report --threads refs.json`](docs/outcomes.md) 合并请求、回复、读回和使用记录。相同决定只计一次。
 
 用 [`relay-discover`、`--related` 和 `value-report`](docs/outcomes.md) 查找换目录后的接力候选，提示清单外的相关回执，并对比事前计划和实际决定。各项只生成本地报告，不派单、不代签。
+
+[回收与每周复盘](docs/recovery.md) · 用 `receipt-health` 发现本版待收和失效接收端，用 `weekly` 对比两周交接和采纳情况。原件与冻结件分别核对。模型选择可加[同任务对照](docs/adaptive.md)，实测不全时保留基准方案。
 
 ## 效果与证据
 

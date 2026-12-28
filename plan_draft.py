@@ -11,6 +11,21 @@ def draft(args):
             "Use a manifest-compatible project ID.")
     require(all(path.strip() and file_name(path) for path in args.candidate)
             and len(set(args.candidate)) == len(args.candidate), "Use distinct relative candidate paths.")
+    if getattr(args, "split", False):
+        from task_intake import decompose
+        from assignment import validate
+        require(args.project and args.revision and args.lead and args.reviewer,
+                "Use --split with --project, --revision, --lead and --reviewer.")
+        require(not any((args.workspace, args.candidate, args.acceptance, args.why, args.defer)),
+                "For --split include constraints and acceptance in the brief.")
+        plan = decompose(args.requirement, args.project, args.revision, args.lead, args.reviewer)
+        validate(plan)
+        if args.out:
+            import json
+            from cli_views import publish
+            return dict(approved=False, saved=publish(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", args.out))
+        return plan
+    require(not any(getattr(args, k, None) for k in ("out", "revision", "lead")), "Use these options with --split.")
     fields = dict(id=args.project, workspace=args.workspace, reviewer=args.reviewer, goal=args.acceptance,
                   candidate_files=args.candidate, task=args.requirement, sandbox="read-only")
     missing = [k for k, v in fields.items() if not v or isinstance(v, str) and not v.strip()]
@@ -37,6 +52,10 @@ def add_commands(commands):
     p = commands.add_parser("plan-draft", help="structure a free-text inspection brief for manual review")
     p.add_argument("requirement")
     p.add_argument("--project")
+    p.add_argument("--split", action="store_true", help="draft tasks for assign, with no worker grants")
+    p.add_argument("--revision")
+    p.add_argument("--lead")
+    p.add_argument("--out", help="save a new split plan without overwriting a file")
     p.add_argument("--workspace")
     p.add_argument("--reviewer")
     p.add_argument("--acceptance", help="observable result for the independent reviewer")

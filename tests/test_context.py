@@ -104,6 +104,25 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(cli("context-status")["packets"], {})
         self.assertEqual(before, db.read_bytes())
 
+    def test_cli_checks_delivery_inside_the_supplied_root(self):
+        self.save()
+        draft = self.frozen / "交付稿.md"
+        draft.write_text(self.plan["goal"] + "\nNo network", encoding="utf-8")
+        goals = self.directory / "goals.json"
+        write(goals, dict(version=1, source="brief", revision=self.plan["revision"],
+                          goals=dict(reopen="Restart the app offline")))
+        cmd = [sys.executable, "-BS", ROOT / "runqueue.py", "context-status", "--knowledge", self.root,
+               "--delivery", draft, "--goals", goals, "--check-root"]
+        def check(scope):
+            return subprocess.run([*cmd, scope], cwd=self.directory, capture_output=True, text=True, timeout=10)
+        outside = check(self.sources)
+        self.assertEqual(outside.returncode, 2)
+        self.assertIn("trusted root", outside.stderr)
+        for root in (self.frozen, self.frozen.name):
+            result = check(root)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["integration"]["missing"], ["original/reopen"])
+
     def test_scope_and_real_upstream_not_just_done(self):
         self.save()
         packet = self.build()
@@ -214,6 +233,28 @@ class ContextTests(unittest.TestCase):
         self.stage(packet, "understood")
         write(self.copy, dict(session="S", run="run-1", packet=packet["packet"], items=packet["context"]["items"]))
         return packet
+
+    @patch("context_store.now", return_value="2026-12-04T03:00:09Z")
+    def test_measured_fresh_session_without_policy(self, clock):
+        import weekly
+        self.save()
+        packet = self.build()
+        proof = dict(session="S", run="run-1", worker=self.worker, account="acct-fixture", packet=packet["packet"])
+        path = self.sources / "proof"
+        sha = write(path, dict(proof, elapsed_ms=3610, measurements=dict(cost=30, rework=1),
+                               actual=dict(model="mock", version="v1", mode="fresh", parent=None)))
+        write(self.args.preview, packet)
+        write(self.args.receipt, dict(proof, stage="delivered", evidence=path.name, sha256=sha))
+        context_feedback.record(self.args)
+        self.stage(packet, "understood")
+        self.stage(packet, "adopted")
+        data = weekly.feedback(self.root, self.plan["project"], NOW - timedelta(days=1), NOW)
+        self.assertEqual(data["scoreable"], 1)
+        self.assertEqual((data["measured_cost"], data["median_seconds"], data["rework"]), (30, 4, 1))
+        path.write_text("new version")
+        info = context_feedback.report(self.args)["packets"][packet["packet"]]
+        self.assertEqual(info["versions"]["delivered"], dict(frozen="match", live="changed"))
+        self.assertFalse(context_feedback.history(self.root)[1])
 
     def test_receipt_does_not_itself_prove_retention(self):
         self.save()
@@ -356,3 +397,113 @@ class ContextTests(unittest.TestCase):
             self.items["result"]["file"] = "link"
             with self.assertRaises(ValueError):
                 self.save()
+
+    def test_unknown_file_session_and_unexpected_reuse(self):
+        self.acknowledged()
+        packet = self.build()
+        self.assertEqual(packet["reason"], "session_unknown")
+        self.assertIsNone(packet["audience"]["session"])
+        with self.assertRaisesRegex(ValueError, "Unplanned"):
+            self.stage(packet, run="new")
+        self.assertEqual(len(context_feedback.report(self.args)["packets"]), 1)
+
+    def test_grant_survives_a_rewording_but_not_narrowing(self):
+        self.auth["grant"] = "approved-screens-v1"
+        self.acknowledged()
+        self.auth["scope"] = "same permission, new screenshot description"
+        self.save()
+        self.assertEqual(self.build(session="S", retained=self.copy)["mode"], "delta")
+        self.auth["allow"].remove("old")
+        self.spec["needs"] = []
+        self.save()
+        with self.assertRaisesRegex(ValueError, "clean session"):
+            self.build(session="S")
+
+    def test_goal_checks_do_not_claim_acceptance(self):
+        self.acknowledged()
+        self.args.check_root = [self.directory]
+        self.args.delivery = str(self.frozen / "draft")
+        self.args.goals = str(self.directory / "goals")
+        Path(self.args.delivery).write_text("No network")
+        write(Path(self.args.goals), dict(version=1, source="brief", revision=self.plan["revision"],
+                                         goals=dict(reader="reopen offline")))
+        view = context_feedback.report(self.args)
+        self.assertEqual(set(view["integration"]["missing"]), {"goal", "original/reader"})
+        self.assertEqual(view["integration"]["pending"][0]["reason"], "understood")
+        self.assertEqual(view["acceptance"], "unknown")
+        self.args.check_root = [self.sources]
+        with self.assertRaisesRegex(ValueError, "trusted root"):
+            context_feedback.report(self.args)
+
+    @patch("context_store.now", return_value="2026-12-04T03:00:09Z")
+    def test_automatic_feedback_new_version_fork_and_replan(self, clock):
+        from capabilities import digest
+        policy = read_json(ROOT / "examples/adaptive.json")
+        policy["history"] = []
+        self.task["owner"] = self.worker
+        self.draft["plan_digest"] = digest(self.plan)
+        self.save()
+
+        def match():
+            return assignment.assess(self.plan, self.inventory, NOW, adaptive=policy,
+                                     knowledge=self.root, check_root=self.frozen)["tasks"]
+
+        def handoff(packet, actual):
+            proof = dict(session="S", run="run-first", worker=self.worker,
+                         account="acct-fixture", packet=packet["packet"])
+            write(self.args.preview, packet)
+            path = self.sources / "first"
+            sha = write(path, dict(proof, actual=actual))
+            write(self.args.receipt, dict(proof, stage="delivered", evidence=path.name, sha256=sha))
+            return context_feedback.record(self.args)
+
+        first = match()[1]["allocation"]
+        packet = self.build(allocation=first)
+        self.assertNotIn("demo-1", packet["body"])
+        expected = dict(model="fictional-code", version="demo-1", mode="fresh", parent=None)
+        with self.assertRaisesRegex(ValueError, "actual model"):
+            handoff(packet, dict(expected, version="another"))
+        handoff(packet, expected)
+        self.stage(packet, "understood", "run-first")
+        self.stage(packet, "adopted", "run-first")
+        self.assertEqual(match()[1]["reasons"], ["registered"])
+        self.assertEqual(len(context_feedback.history(self.root)[1]), 1)
+        self.assertEqual(context_feedback.history(self.root, NOW - timedelta(seconds=2)), ({}, []))
+
+        self.task["state"] = "done"
+        second = dict(self.task, state="open", id="compare")
+        self.plan["tasks"].append(second)
+        self.plan["workers"][self.worker]["allow"]["compare"] = "additional review"
+        self.draft["plan_digest"] = digest(self.plan)
+        self.draft["tasks"]["compare"] = copy.deepcopy(self.spec)
+        self.save()
+        model = policy["workers"][self.worker]["models"]["fictional-code"]
+        model["tasks"].append("compare")
+        policy["tasks"]["compare"] = dict(topic="legends", intent="followup")
+        row = match()[-1]
+        self.assertEqual(row["eligible"][0]["profile"]["samples"], 1)
+        self.assertEqual(row["allocation"]["session"]["mode"], "continue")
+        self.assertEqual(row["allocation"]["session"]["parent"], "S")
+        write(self.copy, dict(session="S", run="run-first", packet=packet["packet"],
+                              items=packet["context"]["items"]))
+        next_packet = context_sync.build(self.plan, "compare", self.worker, self.root, self.frozen,
+                                         allocation=row["allocation"], retained=self.copy)
+        self.assertEqual(next_packet["mode"], "delta")
+        policy["tasks"]["compare"]["intent"] = "explore"
+        fork = match()[-1]["allocation"]
+        self.assertEqual(fork["session"], dict(mode="fork", parent="S", reasons=["alternative"]))
+        branched = context_sync.build(self.plan, "compare", self.worker, self.root, self.frozen, allocation=fork)
+        self.assertIsNone(branched["audience"]["session"])
+        self.assertEqual(branched["mode"], "full")
+        self.items["goal"]["body"] = "Check a replacement objective"
+        self.save()
+        self.assertEqual(match()[-1]["allocation"]["session"]["mode"], "restart")
+        self.items["goal"]["body"] = self.plan["goal"]
+        self.save()
+        self.assertEqual(match()[-1]["allocation"]["session"]["mode"], "fork")
+        model["version"] = "demo-2"
+        self.assertEqual(match()[-1]["allocation"]["session"]["mode"], "restart")
+        self.stage(packet, "disputed", "run-first")
+        self.assertFalse(context_feedback.history(self.root)[1][0]["ok"])
+        (self.sources / "first").write_text("changed")
+        self.assertFalse(context_feedback.history(self.root)[1])

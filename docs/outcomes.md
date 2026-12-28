@@ -23,6 +23,44 @@ python3 runqueue.py value-report plan.json --register --out start.json
 
 这一步写入本机 UTC 时间。已有事前记录可直接保留原始 `baseline.at`。用含时区的 ISO 8601 时间。事后登记的案例用 `backfill`，不补造时间。手填的时间、结论和引用须由协调者核对来源，程序只查结构和先后关系。
 
+### 交付前看哪件事需要接续
+
+直接读登记原件。协调者核实当前证据和归属后，在另一个文件 `signals.json` 里记录会影响决定的事实。例中原测试员已有设备使用权限，能够补做漏掉的检查。
+
+```json
+{
+  "version": 1,
+  "signals": [{
+    "project": "atlas", "goal": "offline-v2", "decision": "claim-reader-support",
+    "evidence": "check-7@2", "basis": "check-7@2", "owner": "原测试员",
+    "state": "gap", "reason": "仅验证了导出，尚无断网重开记录",
+    "next": "在目标设备断网重开原件并记录结果"
+  }]
+}
+```
+
+```sh
+python3 runqueue.py value-report start.json --next --signals signals.json --format text --lang zh
+python3 runqueue.py value-report start.json --next
+```
+
+第一条建议原测试员补证，判断标准直接沿用登记时的「关网后在目标设备重开原件」。第二条省略信号，返回 `unverified_count` 为 1，`recommendation` 为 `null`。全部或部分缺信号时，文本会提示未核实数量，不能据此断定没有遗漏。
+
+每条信号都保留上例的前三个标识、`evidence`、`basis`、`owner` 原负责人和 `reason` 依据。按实际情况选择一个 `state`，只加该行所需字段。
+
+| state | 何时使用 | 另填字段 |
+| --- | --- | --- |
+| `gap` | 原成功条件缺证，原负责人能在授权内补查，结果会改变决定 | `next` 写具体核实动作 |
+| `authorize` / `decide` | 还需用户授权或有重要方向取舍 | `question` 写具体问题，`if_wait` 写暂不决定的影响 |
+| `running` | 已查到原负责人实际在推进 | `proof` 形如 `run:device-42` |
+| `handled` | 同版已有实际行动或决定 | `proof` 形如 `action:notes-v3` 或 `decision:review-3` |
+| `stop` / `wait` | 继续投入没有可观察收益，或尚需外部证据 | `trigger` 写什么变化值得重看 |
+
+- 只读一份或多份未附结果的真实事前登记和至多一份信号快照。项目、目标版本、决定逐项精确匹配，每份登记集合和信号集合中同一决定各限一次。重复、冲突、找不到登记、额外字段或错版均报错。`--next` 与 `--register`、`--threads` 分开使用。
+- `evidence` 写本次核实的「原件标识@版本」，`basis` 写判断当时核对的同一引用。例如原负责人已经撤下承诺，就把上例改成 `"state":"handled","reason":"已撤下承诺","proof":"action:notes-v3"` 并删去 `next`。同版不再提示。原件换成 `check-7@3` 时，沿用旧 `basis` 会报错。先核实新原件再重做判断，未核实时省略整条信号。命令不保存历史，无法发现整份旧快照被原样重用。
+- 优先选一项已授权的补证，其次选一项需要用户决定的事，同类按登记顺序。所有用户事项另列在 `user_decisions`。其余已核项归入 `inactive`，不重派、不重复提问。没有首选时，文本最多展示一项停止或等待的原因及再看条件。
+- 引用使用简短标识。命令只检查字段、引用格式和版本对应关系，不查找原件、读取对话或执行指令。由协调者核对实际含义，不能把已收、已通知或自评填作行动依据。建议不会写回账本、登记接手或计入改善，实际结果仍按第四节独立核实。
+
 ## 二、补查接力库的目录变化
 
 只在使用接力库时运行。按已确认的项目根目录和对话标识准备 `scope.json`，用明确登记的共享目录限定额外检查。不要填文件系统根目录。
@@ -140,6 +178,8 @@ python3 runqueue.py value-report start.json observed.json --threads refs.json --
 ## English quick reference
 
 Use `value-report plan.json --register --out start.json` before inspecting additional hints. Preserve that registration and add a result in a copy. Run `value-report start.json observed.json` for deduplicated decisions, measured contact and time differences, and separate live, replay, retrospective and exercise cohorts. The report checks supplied evidence fields and timestamps. A person must verify the underlying claims.
+
+Before delivery, use `value-report start.json --next --signals signals.json --format text` with the snapshot in section one. Match one signal per decision and verify that its judgment applies to the current evidence revision. Missing signals leave decisions unverified. The view prioritizes one authorized check, lists user decisions separately and never scores the recommendation.
 
 Use `--db LEDGER relay-discover scope.json --after EVENT` to find candidates within configured roots and explicitly bound shared directories. Inspect unresolved entries before advancing the cursor. Use `handoff --preflight selection.json --related index.json --check-root DIR` to compare the latest returned receipts to configured section topics or terms. Pass the current index again when refreshing the checklist. These commands do not monitor, authorize, deliver or accept work.
 

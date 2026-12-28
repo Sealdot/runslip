@@ -2,6 +2,8 @@
 
 适用于分工计划和 Codex 清单。协调者整理证据与授权，程序组装材料、计算差异和复查版本。用户无需逐项填写。所有示例均为虚构数据。
 
+需要根据实际模型版本决定会话时，按[自适应分工](adaptive.md)同时给分工和预览传 `--adaptive POLICY`。预览没有会话标识的文件交接标为 `session_unknown`，收到实际回执后再核对。已用过的会话须事先绑定，意外复用先对原单，禁止重发。
+
 ## 先试一次换人
 
 在源码根目录或安装后的 `share/runslip` 目录运行。省略最后的目录时在临时目录演练，退出后清理。
@@ -81,7 +83,7 @@ python3 runqueue.py context-preview plan.json legend --knowledge "$K" --check-ro
 |---|---|
 | 文件交接 | 先核对实际接收方和权限。只传 `--body-out` 的正文，回收时核实原会话。 |
 | 豆包与 Antigravity | 在原预览、`--send DIGEST` 命令上同时带 `--knowledge DIR` 及相同的本机清单参数。仍需当前匹配成功，授权绑定到请求和档案版本。发送前复核，回稿后源文件变更则进入 attention。内置样例不可混用。 |
-| Devin | 在 `assign --relay --relay-card TASK --check-root DIR` 上加 `--knowledge DIR`。说明随目标进入只读草稿，仍需在原接力流程中核实输入、权限和回收。 |
+| Devin | [`devin-review`](devin-review.md) 预览和发送均带 `--knowledge DIR`。按 `devin-cli` 的原生授权组装本轮说明，复查冻结文件、字节预算和档案版本。若已走 `assign --relay --relay-card TASK --check-root DIR --knowledge DIR` 手工交接，沿用原单，勿另发。 |
 | Codex CLI | 对原 `run-plan` 清单建档。任务 ID 为 `main`，目的地为 `codex-cli`。在 `run-plan` 加 `--knowledge DIR`，每轮启动新会话，实际请求还包含该轮退回意见或中断原因。回收和签收时再查同版。多项目时建档和预览加 `--project ID` 并用 `DIR/ID`，运行传父目录 DIR。受管离线路由和独立 `dispatch` 继续用原机制。 |
 
 ## 接收、采用与增量

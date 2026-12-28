@@ -215,8 +215,9 @@ def validate(plan, draft, directory):
                     and items[key]["kind"] == "result" and items[key]["task"] == dep,
                     "Bind the correct result or mark the dependency order-only.")
         for worker, auth in spec["destinations"].items():
-            keys(auth, ("account", "scope", "allow", "budget", "reserve"), ("transport",))
+            keys(auth, ("account", "scope", "allow", "budget", "reserve"), ("transport", "grant"))
             require(identifier(worker) and identifier(auth["account"]) and text(auth["scope"])
+                    and ("grant" not in auth or identifier(auth["grant"]))
                     and auth.get("transport", "file") in ("file", "native")
                     and strings(auth["allow"]) and set(auth["allow"]) <= items.keys()
                     and natural(auth["budget"]) and natural(auth["reserve"]) and auth["budget"] > auth["reserve"],

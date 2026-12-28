@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased · v0.3.0 candidate
+## v0.3.0 · 2026-12-28
+
+### Recovery and evaluation
+
+- Check current acknowledgments and flag broken receiver bindings with [receipt-health](docs/recovery.md). Store private evidence snapshots and compare frozen and live files separately.
+- Compare two weekly windows, unresolved receipts, reviewed outcomes and missing measurements using `weekly`. Keep live work separate from replay.
+- Record native timings and verified delivery. Allow [paired alternatives](docs/adaptive.md) against an explicit control. Missing time or cost keeps the baseline.
+
+### Notification delivery
+
+- Add [local Codex wake diagnostics](docs/codex-wake.md) and a single-attempt notification helper for authorized integrations. Keep daemon readiness, queue acceptance and receiver acknowledgments separate.
 
 ### Project knowledge
 
@@ -8,6 +18,10 @@
 - Match additional user-configured CLI names without launching them. Apply knowledge constraints before assigning workers. Include scoped context in Codex manifests, Devin inspection drafts and the two one-shot text adapters. Legacy v1 usage is unchanged.
 
 ### Work allocation
+
+- Add [`devin-review`](docs/devin-review.md) for a single approved background Fable inspection. Check local reservations and existing relay jobs before dispatch. Keep uncertain attempts for reconciliation. Offline tests cover concurrent sends, changed inputs and lost receipts.
+
+- Add [adaptive allocation](docs/adaptive.md) and inert bilingual task proposals. Recompute model, session and capacity choices from verified scope and versioned outcomes. Track actual session reuse, distinguish full and delta payloads, and check original goals against a draft. See the [historical evaluation](evaluation/results/adaptive.md).
 
 - Match independent tasks as a batch, preserve named owners and reserve specialists for constrained tasks. Add a fictional writing and testing example.
 - Add Doubao CLI discovery and an explicit text drafting adapter with a fixed sample, input hashes, one-shot reservations and local review receipts. Offline tests use a simulated CLI.

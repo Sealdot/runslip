@@ -90,6 +90,8 @@ class View:
     def doctor(self, data):
         from capabilities import has_fixture_facts
         self.line(self.t("Tool inventory", "工具清单") + " · " + data["inventory"]["snapshot_id"])
+        if "codex_wake" in data:
+            self.field("Local Codex daemon", "Codex 本机唤醒服务", data["codex_wake"]["daemon"])
         if has_fixture_facts(data["inventory"]):
             self.line(self.t("Includes fictional observations", "包含虚构的能力观察"))
         for ep in data["inventory"]["endpoints"]:

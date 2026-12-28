@@ -2,6 +2,7 @@
 
 import sqlite3
 import unicodedata
+from collections import Counter
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -135,8 +136,18 @@ def verify_inputs(files, directory):
     return all(s == "match" for s in check_files(paths, [root]).values())
 
 
+def seats(candidate):
+    name = candidate["worker"]
+    for n in range(candidate.get("capacity", 1)):
+        yield name if not n else (name, n)
+
+
+def weight(candidate):
+    return candidate.get("weight", len(candidate["preferred"]))
+
+
 def offer(row, taken):
-    """Add a task without dropping an earlier one. Maximize total preferred skills.
+    """Add a task without dropping an earlier one. Maximize total match weight.
 
     Each edge goes from a task to a qualified worker. Replacing a provisional
     match costs its score and moves its task to the next edge. At most one
@@ -147,16 +158,15 @@ def offer(row, taken):
     for _ in range(len(taken) + 1):
         following = []
         for task, path, score in frontier:
-            for candidate in task["eligible"]:
-                name = candidate["worker"]
-                gain = score + len(candidate["preferred"])
+            for candidate, name in ((c, seat) for c in task["eligible"] for seat in seats(c)):
+                gain = score + weight(candidate)
                 if name in best and best[name] >= gain:
                     continue
                 best[name] = gain
-                chain = path + [(task, candidate)]
+                chain = path + [(task, candidate, name)]
                 if name in taken:
                     previous, old = taken[name]
-                    following.append((previous, chain, gain - len(old["preferred"])))
+                    following.append((previous, chain, gain - weight(old)))
                 elif winner is None or gain > winner[0]:
                     winner = gain, chain
         if not following:
@@ -164,18 +174,21 @@ def offer(row, taken):
         frontier = following
     if not winner:
         return False
-    for task, candidate in winner[1]:
-        name = candidate["worker"]
+    for task, candidate, name in winner[1]:
         taken[name] = task, candidate
-        task.update(decision="offer", selected=name)
+        task.update(decision="offer", selected=candidate["worker"])
     return True
 
 
-def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, knowledge=None, check_root=None):
+def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, knowledge=None, check_root=None,
+           adaptive=None):
     import context_sync
+    from adaptive import Policy
+    from task_intake import dependency_gap
     validate(plan)
     access = context_sync.eligibility(knowledge, plan, check_root)
     inventory(snapshot)
+    policy = Policy(adaptive, plan, now, knowledge) if adaptive is not None else None
     local = {}
     for ep in snapshot["endpoints"]:
         fact = effective(ep, "installed", now)
@@ -184,15 +197,22 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
     prior = existing(relay, plan) if relay else {}
     for key, receipt in (receipts or {}).items():
         prior.setdefault(key, receipt)
+    if policy:
+        for item in plan["tasks"]:
+            key = job_id(plan, item["id"])
+            if key in policy.registered and item["state"] != "done":
+                prior.setdefault(item["id"], dict(id=key, phase="review", worker=policy.registered[key]))
     lead, reviewer, workers = plan["lead"], plan["reviewer"], plan["workers"]
     active = [t for t in plan["tasks"] if t["state"] in ("owned", "coupled") or t["id"] in prior
               and prior[t["id"]]["phase"] not in ("closed", "cancelled")]
     completed = {t["id"] for t in plan["tasks"] if t["state"] == "done"
                  and (t["id"] not in prior or prior[t["id"]]["phase"] == "closed")}
+    busy = {job["worker"] for job in prior.values() if "worker" in job
+            and job["phase"] not in ("closed", "cancelled", "review")}
     reserved = {t["owner"] for t in active if "owner" in t}
-    reserved.update(job["worker"] for job in prior.values() if "worker" in job
-                    and job["phase"] not in ("closed", "cancelled", "review"))
     taken = {}
+    occupied = Counter(prior.get(t["id"], {}).get("worker", t.get("owner", lead)) for t in active)
+    parents = set()
     rows = []
     for task in plan["tasks"]:
         action, state = task["action"], task["state"]
@@ -214,6 +234,8 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
             continue
         if not task.get("accept") or not task["read"] or action == "implement" and not task["write"]:
             row["reasons"].append("incomplete_scope")
+        if dependency_gap(task, plan["tasks"]):
+            row["reasons"].append("dependency_unclear")
         if set(task.get("depends_on", [])) - completed:
             row["reasons"].append("dependency")
         if task.get("originals"):
@@ -227,20 +249,27 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
         if row["reasons"]:
             row["decision"] = "wait"
             continue
+        if policy and policy.hold(task):
+            row["reasons"].append("handoff_cost")
+            active.append(task)
+            continue
+        if policy and len(taken) >= policy.limit:
+            row.update(decision="wait", reasons=["parallel_limit"])
+            continue
         if lead not in local:
             row["reasons"].append("lead_unverified")
             row["decision"] = "wait"
             continue
         for name in sorted(set(local) | set(workers)):
-            if name == lead:
+            if name == lead and not policy:
                 continue
             worker = workers.get(name)
             rejected = match(worker, task, needs, local[name], now) if name in local else ["not_local"]
-            if (name == reviewer) != (action == "audit"):
+            if (name == reviewer) != (action == "audit") or action == "audit" and name == lead:
                 rejected.append("reviewer_boundary")
             if "owner" in task and task["owner"] != name:
                 rejected.append("other_owner")
-            if name in reserved:
+            if name in busy or name in reserved and not policy:
                 rejected.append("busy")
             if not rejected and access:
                 failure = access(task, name, local[name].get("account_scope"))
@@ -250,28 +279,63 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
                 row["excluded"][name] = rejected
                 continue
             extra = set(task.get("prefer", [])) & (set(worker["proof"]) - set(worker["blocked"]))
-            row["eligible"].append(dict(worker=name, preferred=sorted(extra),
-                                        evidence={k: worker["proof"][k] for k in sorted(needs | extra)},
-                                        scope=worker["allow"][task["id"]]))
-        row["eligible"].sort(key=lambda c: (-len(c["preferred"]), c["worker"]))
+            candidate = dict(worker=name, preferred=sorted(extra),
+                             evidence={k: worker["proof"][k] for k in sorted(needs | extra)},
+                             scope=worker["allow"][task["id"]])
+            if not policy:
+                row["eligible"].append(candidate)
+                continue
+            options, cause = policy.expand(candidate, task, local[name])
+            for option in options:
+                option["capacity"] -= occupied[name]
+                parent = option["session"]["parent"]
+                if option["capacity"] <= 0 or parent and (name, parent) in parents:
+                    cause = "busy"
+                    continue
+                row["eligible"].append(option)
+            if not any(c["worker"] == name for c in row["eligible"]):
+                row["excluded"][name] = [cause]
+        if policy:
+            if "control" in policy.tasks.get(task["id"], {}):
+                row["eligible"], row["comparisons"] = policy.paired_options(task, row["eligible"])
+                if not row["eligible"]:
+                    row.update(decision="wait", reasons=["control_ineligible"])
+                    continue
+            else:
+                row["eligible"] = policy.prioritize(row["eligible"])
+        else:
+            row["eligible"].sort(key=lambda c: (-len(c["preferred"]), c["worker"]))
         if not offer(row, taken):
             row["reasons"].append("no_match")
-            if action == "audit":
+            if action == "audit" or policy and (row["eligible"] or "owner" in task):
                 row["decision"] = "wait"
             else:
                 active.append(task)
             continue
+        if policy:
+            # Only a task with a fixed owner can refer to an existing session.
+            for c in row["eligible"]:
+                if c["session"]["parent"]:
+                    parents.add((c["worker"], c["session"]["parent"]))
         active.append(task)
     # Keep the selected evidence first. Don't suggest another task's worker as idle.
     for row in rows:
         available = []
         for candidate in row["eligible"]:
             name = candidate["worker"]
-            if name in taken and name != row["selected"]:
+            if name != row["selected"] and all(key in taken for key in seats(candidate)):
                 row["excluded"][name] = ["already_selected"]
             else:
                 available.append(candidate)
         row["eligible"] = sorted(available, key=lambda c: c["worker"] != row["selected"])
+    if policy:
+        for row in rows:
+            if row["selected"]:
+                pick = row["eligible"][0]
+                row["allocation"] = dict(worker=pick["worker"], model=pick["model"], version=pick["version"],
+                                         action=next(t["action"] for t in plan["tasks"] if t["id"] == row["id"]),
+                                         topic=pick["topic"], session=pick["session"], parallel=len(taken) > 1,
+                                         policy=policy.fingerprint)
     return dict(schema="runslip.assignment.v1", advisory_only=True, project=plan["project"],
                 revision=plan["revision"], goal=plan["goal"], lead=lead, reviewer=reviewer,
                 local=sorted(local), tasks=rows, plan_digest=digest(plan), snapshot_digest=digest(snapshot))
@@ -308,6 +372,16 @@ def relay_card(plan, report, task_id, workspace, source_root=None, knowledge=Non
 
 
 REASONS_ZH = {
+    "fresh": "新开", "continue": "接续", "fork": "分支", "restart": "重启",
+    "boundary_changed": "目标或范围变化", "explicit_choice": "已指定", "stalled_or_drift": "停滞或偏离目标",
+    "independent": "独立工作", "no_session": "没有唯一可接续会话", "unverified_history": "历史无法核实",
+    "model_or_goal_changed": "模型或目标已变", "alternative": "探索其他方案", "same_goal": "继续同一目标",
+    "continuation_underperformed": "同版接续效果偏低", "noisy_unproven": "有干扰且缺少接续实测",
+    "cannot_inherit": "无法继承原会话",
+    "dependency_unclear": "正文前置条件未对应已声明的依赖",
+    "handoff_cost": "交接开销不低于预期收益", "parallel_limit": "已达本批并行上限",
+    "model_unverified": "模型未核实或不在本任务范围", "profile_missing": "缺少模型档案",
+    "session_unverified": "无法确认指定会话或继承范围", "budget": "费用未知或超出本项预算",
     "knowledge": "知识交接条件未满足",
     "owned": "已有执行者", "waiting": "等待外部条件", "done": "已完成", "coupled": "需要一起处理",
     "incomplete_scope": "缺少输入、写入范围或验收条件", "dependency": "前置工作未完成",
@@ -335,13 +409,16 @@ def run(args):
     snap = read_json(args.snapshot) if args.snapshot else discover(now, local=True, tools=args.local_tools)
     plan = read_json(args.plan)
     require(not (args.snapshot and (args.relay or args.source_root)), "Keep replay and live checks separate.")
+    import adaptive
     from text_handoff import prior_jobs
     validate(plan)
     report = assess(plan, snap, now, args.db if args.relay else None, args.source_root,
-                    None if args.snapshot else prior_jobs(plan), knowledge=args.knowledge, check_root=args.check_root)
+                    None if args.snapshot else prior_jobs(plan), knowledge=args.knowledge, check_root=args.check_root,
+                    adaptive=adaptive.load(args))
     require((not args.relay_card or args.check_root) and (not args.check_root or args.relay_card or args.knowledge),
             "Use --relay-card TASK or --knowledge with --check-root DIR.")
     if args.relay_card:
+        require(not args.adaptive, "Adaptive file proposals require model and session reconciliation. Do not use an unbound relay card.")
         require(args.relay and args.format == "json", "Use --db RELAY_DB assign PLAN --relay in JSON mode.")
         return relay_card(plan, report, args.relay_card, args.check_root, args.source_root, args.knowledge)
     report["replay"] = bool(args.snapshot)
@@ -366,6 +443,20 @@ def run(args):
             view.field("Original job", "原单", row["relay"]["id"] + " / " + row["relay"]["phase"])
         if row["selected"]:
             view.field("Proposed worker", "建议执行者", row["selected"])
+            if "allocation" in row:
+                a, opt = row["allocation"], row["eligible"][0]
+                view.field("Model / version", "模型与版本", a["model"] + " / " + a["version"])
+                session = a["session"]
+                view.field("Session", "会话", reasons(view, [session["mode"]]) + " · " + reasons(view, session["reasons"]))
+                if session["parent"]:
+                    view.field("Original session", "原会话", session["parent"])
+                view.field("Samples / similar", "同版本样本／同类", str(opt["profile"]["samples"]) + " / " + str(opt["profile"]["similar"]))
+                if opt["profile"]["quality_bp"] is not None:
+                    view.field("Estimated success", "历史效果估计", f'{opt["profile"]["quality_bp"] / 100:.2f}%')
+                view.field("Capacity", "可分配会话数", opt["capacity"])
+                if opt["throttled"]:
+                    view.line(view.t("Lowered after weaker parallel results", "并行效果较差，已限制为单会话"))
+                view.field("Model evidence", "模型依据", opt["proof"])
             if len(row["eligible"]) > 1:
                 view.field("Preferred skills matched", "匹配的优先能力", view.items(row["eligible"][0]["preferred"]))
                 view.field("Alternatives", "其他合格执行者", view.items(w["worker"] for w in row["eligible"][1:]))
@@ -381,6 +472,7 @@ def run(args):
 def add_commands(commands):
     cmd = commands.add_parser("assign", help="evaluate independent work against locally available AI tools")
     cmd.add_argument("plan")
+    cmd.add_argument("--adaptive", metavar="POLICY", help="reassess models, capacity and session choices")
     cmd.add_argument("--knowledge", metavar="DIR", help="check scoped inputs before matching workers")
     cmd.add_argument("--local-tools", metavar="FILE", help="additional worker ID to binary name mapping")
     cmd.add_argument("--snapshot", help="replay an offline inventory without local discovery")

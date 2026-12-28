@@ -42,6 +42,8 @@ The managed offline path pins the plan digest, a scoped approval and the files b
 
 At intake, run `python3 runqueue.py doctor --local` to discover local tools. [Use `assign`](docs/assignment.md#english-quick-reference) to compare independent units of work against recent evidence, existing owners and available workers. The coordinator verifies access before handing off a task.
 
+Use `plan-draft --split` for an inert task proposal. Optional [adaptive allocation](docs/adaptive.md) rechecks model versions, outcomes and session choices at each decision. See the [historical replay and limits](evaluation/results/adaptive.md) before enabling cost trade-offs.
+
 Run `python3 -BS examples/context_demo.py` for an offline handoff across two fictional inventories. [Project knowledge](docs/context-usage.md) adds versioned briefs, scoped upstream results, and evidence of receipt and use. Only file sessions with verified readback can reuse context. Native integrations start with a complete scoped brief. Use `doctor --local --local-tools tools.json` to add local CLI names for task matching without invoking them.
 
 | Tool or path | Integration | What has been observed |
@@ -50,7 +52,7 @@ Run `python3 -BS examples/context_demo.py` for an offline handoff across two fic
 | Codex app-server | **Real metadata reads**, opt-in | `doctor --codex-metadata` reads sign-in, plan, available quota windows, model names and advertised native effort. Actual model and effort on a generated answer require a separate run. [Observation](evaluation/results/tools.en.md) |
 | Local fixture worker | **Offline verification** | Inspects the approved frozen bytes, returns a local receipt and waits for review. All provider-looking endpoints in the bundled route example are fictional. |
 | GPT / ChatGPT | **Manual handoff** | An operator sends the packet and frozen files to the designated conversation, checks the source and imports its actual decision. |
-| Devin CLI / Cloud | **Local relay draft** | `assign --relay-card` prepares a read-only inspection of frozen files. A separately configured local relay handles execution and receipts. The native managed adapter and Cloud integration remain planned. |
+| Devin CLI / Cloud | **Background Fable inspection** | [`devin-review`](docs/devin-review.md#english-quick-reference) previews a fresh CLI session over frozen files. An approved send uses the configured account. Check `--status` before sending. Managed execution and Cloud remain planned. |
 | Doubao CLI | **Text drafts, offline tested** | [Batch matching and one-shot drafts](docs/assignment.md#english-quick-reference). `doubao-draft` previews a request by default. Explicit dispatch uses the configured Doubao account and sends the specified text for a draft awaiting review. |
 | Google Antigravity CLI | **Headless text tasks** | [`antigravity` workflow](docs/assignment.md#english-quick-reference). A live `agy` trial returned a response to fictional inputs. Preview is the default. Sending uses the current account's quota and leaves the response for review. |
 | Claude Code, Gemini CLI, Cursor, Copilot, Aider | **Manual file handoff** where available | Native dispatch is unverified. A PATH entry records an installation observation. |
@@ -76,6 +78,8 @@ Before delivery, use [`handoff --preflight`](docs/handoff.md#english-quick-refer
 Add `--goals goals.json` to identify requirements missing from the checklist, even when the total count looks right. For work shared directly between conversations, [`value-report --threads refs.json`](docs/outcomes.md#english-quick-reference) links requests, replies and use of the advice to one decision.
 
 Use [`relay-discover`, `--related` and `value-report`](docs/outcomes.md#english-quick-reference) to find candidate jobs in named projects, surface receipts missing from a checklist and compare actual decisions with prior plans. These local reports never dispatch or approve work.
+
+[Recovery and weekly reviews](docs/recovery.md) · Check outstanding revisions with `receipt-health` and compare two reporting windows with `weekly`. Verify current and frozen evidence separately. Optional [paired controls](docs/adaptive.md) retain the baseline when timing or cost is missing.
 
 ## What the evidence covers
 

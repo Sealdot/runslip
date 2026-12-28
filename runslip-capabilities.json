@@ -2,7 +2,7 @@
   "schema": "runslip.product-capabilities.v1",
   "product": "RunSlip",
   "review_base": "479030d2716d1dbffb7042edc806b970de9d9bdd",
-  "release_line": "0.2",
+  "release_line": "0.3",
   "languages": {
     "en": "README.md",
     "zh-CN": "README.zh-CN.md"
@@ -89,9 +89,17 @@
       "evidence": "review_packet.py"
     },
     {
-      "tool": "Devin CLI / Cloud",
+      "tool": "Devin CLI",
+      "status": "offline-verified",
+      "entry": ["doctor --local", "assign", "devin-review"],
+      "scope": "One approved Fable inspection in a fresh POSIX session, with optional local relay registration and receipt.",
+      "cost": "uses configured account quota on explicit send",
+      "evidence": "tests/test_devin.py"
+    },
+    {
+      "tool": "Devin managed execution / Cloud",
       "status": "planned",
-      "scope": "Read-only local inspection drafts for a separate relay. No native managed executor or Cloud adapter.",
+      "scope": "No native managed executor or Cloud adapter.",
       "evidence": "evaluation/results/tool-observations.json"
     },
     {
@@ -131,12 +139,13 @@
       "default_io": "local PATH or supplied inventory",
       "local": "additional CLI names and known macOS bundled binaries, no provider calls",
       "local_tools": "optional extra worker IDs and PATH executable names",
-      "provider_metadata": "opt-in only"
+      "provider_metadata": "opt-in only",
+      "codex_wake": "explicit --codex-wake only, read local daemon health without starting or enqueueing"
     },
     "assign": {
       "output": "runslip.assignment.v1",
       "knowledge": "v1 optional, v2 required before allocation",
-      "scope": "Batch matching after task decomposition. Named owners, evidence, local draft receipts and optional read-only relay checks",
+      "scope": "Batch matching with named owners, receipts and read-only relay checks. Optional --adaptive for models, capacity and session plans",
       "relay_card": "disabled frozen inspection draft only",
       "text_locales": ["en", "zh"],
       "dispatch": false,
@@ -144,9 +153,19 @@
     },
     "context-init": {"scope": "local plan and optional reviewed handoff", "dispatch": false},
     "context-save": {"scope": "append a private project edition with source fingerprints", "dispatch": false},
-    "context-preview": {"scope": "scoped prompt and optional verified file-session delta", "dispatch": false},
-    "context-record": {"scope": "local delivery, understanding, use or dispute evidence", "approval": false},
-    "context-status": {"scope": "read-only local evidence inspection", "approval": false},
+    "context-preview": {"scope": "scoped prompt, optional adaptive binding and verified file-session delta", "dispatch": false},
+    "receipt-health": {"scope": "current revision checks and optional private alerts", "resend": false},
+    "weekly": {"scope": "two local reporting windows and live receipt gaps", "dispatch": false},
+    "context-record": {"scope": "local delivery, understanding, use or dispute evidence with private snapshots", "approval": false},
+    "context-status": {"scope": "read-only session reconciliation and optional draft checks against project and original goals", "approval": false},
+    "devin-review": {
+      "default_io": "preview only",
+      "dispatch": "explicit --send DIGEST",
+      "model": "claude-fable-5-2-medium",
+      "actions": ["inspect"],
+      "scope": "frozen files, fresh session, no automatic retries",
+      "review": "separate"
+    },
     "doubao-draft": {
       "default_io": "preview only",
       "dispatch": "explicit --send DIGEST",
@@ -219,7 +238,7 @@
     },
     "plan-draft": {
       "output": "runslip.plan-draft.v1",
-      "scope": "free-text request with explicit fields, human review required",
+      "scope": "free-text request with explicit fields or --split for an unapproved assignment plan without workers",
       "dispatch": false
     }
   },

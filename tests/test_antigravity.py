@@ -149,6 +149,13 @@ sys.stdout.buffer.write(""" + repr(stream(INPUT, ANSWER, RESULT)) + ")\n", encod
         self.assertEqual(json.loads(raw)["message"]["content"], packet["body"])
         self.assertEqual(len(raw), packet["size_bytes"])
         self.assertEqual(result["context_binding"]["packet"], packet["packet"])
+        self.assertEqual(result["feedback"]["stage"], "delivered")
+        self.assertGreaterEqual(result["elapsed_ms"], 0)
+        status = self.cli("context-status", "--knowledge", archive)
+        seen = status["packets"][packet["packet"]]
+        self.assertEqual(seen["stage"], "delivered")
+        self.assertEqual(seen["versions"]["delivered"]["frozen"], "match")
+        self.assertEqual(status["acceptance"], "unknown")
         self.assertEqual(result["phase"], "review")
 
     def test_send_and_reconcile_across_providers(self):
@@ -200,3 +207,39 @@ sys.stdout.buffer.write(""" + repr(stream(INPUT, ANSWER, RESULT)) + ")\n", encod
         self.assertEqual(read_json(self.folder / "session.json")["session_id"], "c1")
         self.assertFalse((self.folder / "receipt.json").exists())
         self.assertIn("No live", self.cli(*args, ok=False))
+
+    def test_adaptive_assignment_binds_changed_policy_and_actual_model(self):
+        self.plan.update(version=2, goal="Check fictional facts")
+        archive = self.root / "knowledge"
+        opts = ["--knowledge", archive]
+        draft = self.cli("context-init", "plan.json", *opts)
+        draft["tasks"]["counts"]["destinations"][adapter.WORKER] = dict(
+            account="test", scope="private approval", allow=["goal"], budget=4096, reserve=500)
+        path = self.root / "draft.json"
+        path.write_text(json.dumps(draft))
+        self.cli("context-save", "plan.json", path, *opts)
+        model = dict(version="mock-low", proof="observed", modes=["fresh"], tasks=["counts"])
+        policy = dict(version=1, project="fictional", revision="r1", goal=self.plan["goal"], tasks={},
+                      workers={adapter.WORKER:dict(slots=1, models={"mock-low":model})})
+        path = self.root / "policy.json"
+        path.write_text(json.dumps(policy))
+        opts += ["--adaptive", str(path)]
+        command = [*self.command[:-2], *opts]
+        approval = self.cli(*command)
+        self.assertEqual(approval["model"], "mock-low")
+        model["proof"] = "another trial"
+        path.write_text(json.dumps(policy))
+        self.assertIn("digest", self.cli(*command, "--send", approval["approval_digest"], ok=False))
+        self.assertFalse((self.root / "sent").exists())
+        packet = self.cli("context-preview", *command[1:])
+        result = self.cli(*command, "--send", self.cli(*command)["approval_digest"])
+        self.assertEqual(result["actual"], dict(model="mock-low", version="mock-low", mode="fresh", parent=None))
+        self.assertEqual(result["context_binding"]["packet"], packet["packet"])
+        self.assertEqual(result["feedback"]["stage"], "delivered")
+        self.assertGreaterEqual(result["elapsed_ms"], 0)
+        status = self.cli("context-status", "--knowledge", archive)
+        seen = status["packets"][packet["packet"]]
+        self.assertEqual(seen["stage"], "delivered")
+        self.assertEqual(seen["versions"]["delivered"]["frozen"], "match")
+        self.assertEqual(status["acceptance"], "unknown")
+        self.assertEqual(result["phase"], "review")

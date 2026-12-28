@@ -76,8 +76,17 @@ def encode(worker, task, context, materials, suffix):
     return prompt, size
 
 
+def transport_for(plan, task, worker, auth):
+    supported = {"codex-cli": "manifest" in plan, "devin-cli": task["action"] == "inspect",
+                 "doubao-cli": task["action"] == "draft",
+                 "antigravity-cli": task["action"] in ("draft", "plan", "inspect")}
+    transport = auth.get("transport", "native" if supported.get(worker) else "file")
+    require(transport != "native" or supported.get(worker), "No native adapter for this action. Use a file handoff.")
+    return transport
+
+
 def build(plan, tid, worker, directory, root=None, *, session=None, retained=None,
-          suffix="", doc=None, selection=False, native=False, account=None):
+          suffix="", doc=None, selection=False, native=False, account=None, allocation=None):
     import assignment
     from text_handoff import materials
     from context_feedback import continuity
@@ -89,18 +98,20 @@ def build(plan, tid, worker, directory, root=None, *, session=None, retained=Non
     auth = doc["tasks"][tid]["destinations"].get(worker)
     require(auth, "No scoped knowledge grant for this destination.")
     require(account is None or auth["account"] == account, "Account differs from the knowledge grant.")
-    supported = {"codex-cli": "manifest" in plan, "devin-cli": task["action"] == "inspect",
-                 "doubao-cli": task["action"] == "draft",
-                 "antigravity-cli": task["action"] in ("draft", "plan", "inspect")}
-    transport = auth.get("transport", "native" if supported.get(worker) else "file")
+    transport = transport_for(plan, task, worker, auth)
     route = worker if transport == "native" else None
-    require(not route or supported.get(worker), "No native adapter for this action. Use a file handoff.")
     require(not native or route, "Approval covers a file handoff only.")
     if "manifest" in plan:
         require(route == "codex-cli", "This manifest is for the Codex CLI.")
     else:
         require(worker in plan["workers"] and tid in plan["workers"][worker]["allow"]
                 and task.get("owner", worker) == worker, "Task outside recipient scope.")
+    if allocation:
+        strategy = allocation["session"]
+        require(allocation["worker"] == worker and not session, "Select the session through the policy.")
+        if strategy["mode"] == "continue":
+            session = strategy["parent"]
+        require(not route or not strategy["parent"], "Native adapters require a new conversation.")
     if route:
         require(session is None and retained is None, "This adapter always starts a fresh handoff.")
     if route in TEXT + ("devin-cli",):
@@ -131,9 +142,21 @@ def build(plan, tid, worker, directory, root=None, *, session=None, retained=Non
         else:
             files = materials(task, root)
     audience = dict(project=plan["project"], revision=plan["revision"], worker=worker,
-                    role=assignment.ROLES[task["action"]][0], account=auth["account"],
+                    role=assignment.ROLES[task["action"]][0], action=task["action"], account=auth["account"],
                     scope=digest(auth["scope"]), session=session, transport=transport)
+    if "grant" in auth:
+        audience["grant"] = auth["grant"]
+    if allocation:
+        audience["allocation"] = allocation
+        if strategy["mode"] == "fork":
+            from context_feedback import history, permitted
+            parent = history(directory)[0].get((worker, strategy["parent"]))
+            require(parent and parent["usable"] and permitted(parent["seen"], auth), "Cannot inherit this fork.")
+            audience["inherited"] = sorted({k for old in parent["seen"]
+                                            for k in (*old["items"], *old["audience"].get("inherited", []))})
     prior, reason = continuity(directory, doc, audience, auth, retained)
+    if not session and not route:
+        reason = allocation["session"]["mode"] if allocation else "session_unknown"
     held = prior.get("items", {})
     retired = sorted(key for key in held if key not in doc["items"] or doc["items"][key]["state"] != "active")
     reusable = {k for k, v in records.items() if v["kind"] not in ("rule", "result")
@@ -157,6 +180,10 @@ def build(plan, tid, worker, directory, root=None, *, session=None, retained=Non
     # Only an actual readback can carry previously visible items into the next baseline.
     items = {k: v for k, v in held.items() if k not in retired}
     items.update({k: digest(v) for k, v in included.items()})
+    # Never transmit the comparison key. Bind it locally to the exact materials and assessment.
+    audience["case"] = digest([plan["project"], plan["revision"], task["action"], task["work"],
+                               task["accept"], task.get("files"), task.get("originals"), items,
+                               sorted(included), mode, suffix])
     binding = dict(project=plan["project"], task=tid, job=assignment.job_id(plan, tid),
                    edition=doc["edition"], knowledge_digest=digest(doc), audience=audience, mode=mode,
                    prior=prior.get("packet"), items=items, supplied=sorted(included),
@@ -209,12 +236,17 @@ def add_commands(commands):
             parser.add_argument("--local-tools", metavar="FILE", help="additional workers for live matching")
             parser.add_argument("--relay", action="store_true", help="include existing relay jobs in live matching")
             parser.add_argument("--body-out", help="save the file handoff body only, without private diagnostics")
+            parser.add_argument("--adaptive", metavar="POLICY", help="bind a live policy choice to this handoff")
             parser.add_argument("--session", help="verified file handoff session only")
             parser.add_argument("--retained", help="readback from the same file session")
             parser.add_argument("--check-root")
             parser.add_argument("--source-root")
         if name in ("context-init", "context-preview"):
             parser.add_argument("--out")
+        if name == "context-status":
+            parser.add_argument("--delivery", help="check a local UTF-8 draft against current goals")
+            parser.add_argument("--check-root", action="append", default=[])
+            parser.add_argument("--goals", help="independent original goals for this revision")
         if name == "context-record":
             parser.add_argument("preview")
             parser.add_argument("receipt")
@@ -246,6 +278,11 @@ def preview(args):
     if task and task.get("originals"):
         require(args.source_root and assignment.verify_inputs(task["originals"], args.source_root),
                 "Recheck the pinned originals before preview.")
+    import adaptive
+    policy = adaptive.load(args)
+    allocation = None
+    require(policy is None or not args.worker and not args.session and "manifest" not in plan,
+            "Adaptive handoffs use automatic matching and a scoped assignment plan.")
     worker = args.worker
     if "manifest" in plan:
         worker = worker or "codex-cli"
@@ -255,11 +292,13 @@ def preview(args):
         now = datetime.now(timezone.utc)
         inventory = discover(now, local=True, tools=args.local_tools)
         report = assignment.assess(plan, inventory, now, args.db if args.relay else None, args.source_root,
-                                   prior_jobs(plan), knowledge=args.knowledge, check_root=args.check_root)
+                                   prior_jobs(plan), knowledge=args.knowledge, check_root=args.check_root, adaptive=policy)
         worker = next((r["selected"] for r in report["tasks"] if r["id"] == args.task), None)
         require(worker, "No eligible offer. Inspect assign with the same inventory and knowledge options.")
+        if policy is not None:
+            allocation = adaptive.selected(report, args.task)
     packet = build(plan, args.task, worker, args.knowledge, args.check_root,
-                   session=args.session, retained=args.retained)
+                   session=args.session, retained=args.retained, allocation=allocation)
     if args.body_out:
         from cli_views import publish
         require(not args.worker and packet["audience"]["transport"] == "file",
