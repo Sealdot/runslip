@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "project": "atlas",
+  "revision": "export-r3",
+  "goal": "Reopen an exported map offline and check its legend.",
+  "lead": "example-cli",
+  "reviewer": "atlas-reviewer",
+  "workers": {
+    "fixture-worker": {
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:10:00Z",
+      "ready": true,
+      "proof": {"read": "read-1", "inspect": "inspection-2", "legends": "legend-check-3"},
+      "blocked": {"run": "execution-denied-4"},
+      "allow": {"legend": "offline sample only"}
+    },
+    "example-api": {
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:10:00Z",
+      "ready": true,
+      "proof": {"read": "read-2", "inspect": "inspection-1"},
+      "blocked": {},
+      "allow": {"legend": "fictional exercise"}
+    }
+  },
+  "tasks": [
+    {
+      "id": "export", "action": "implement", "work": "Implement the offline reader", "state": "owned",
+      "why": "The current author is editing the reader.", "read": ["spec.md"], "write": ["reader"], "resources": []
+    },
+    {
+      "id": "legend", "action": "inspect", "work": "Compare a frozen legend with its source", "state": "open",
+      "why": "The sample can be checked independently while the reader changes.",
+      "read": ["sample/legend.txt", "sample/source.txt"], "write": [], "resources": [],
+      "accept": ["List every missing label with a source line, or confirm a complete match."],
+      "prefer": ["legends"]
+    },
+    {
+      "id": "reopen", "action": "test", "work": "Reopen the exported map", "state": "open",
+      "why": "Use the finished reader.", "depends_on": ["export"],
+      "read": ["reader/app"], "write": [], "resources": ["tablet"],
+      "accept": ["All labels remain visible after restarting offline."]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "schema": "runslip.inventory.v1",
+  "snapshot_id": "fictional-library",
+  "endpoints": [
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "codex-cli",
+      "host_scope": "fictional",
+      "adapter_version": "demo",
+      "account_scope": null,
+      "mode": "fixture",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "state": "verified",
+          "source": "fixture"
+        },
+        "actions": {
+          "value": [
+            "plan"
+          ],
+          "state": "verified",
+          "source": "fixture"
+        }
+      }
+    },
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "devin-cli",
+      "host_scope": "fictional",
+      "adapter_version": "demo",
+      "account_scope": null,
+      "mode": "fixture",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "state": "verified",
+          "source": "fixture"
+        },
+        "actions": {
+          "value": [
+            "draft",
+            "test"
+          ],
+          "state": "verified",
+          "source": "fixture"
+        }
+      }
+    },
+    {
+      "schema": "runslip.capability.v1",
+      "endpoint_id": "doubao-cli",
+      "host_scope": "fictional",
+      "adapter_version": "demo",
+      "account_scope": null,
+      "mode": "fixture",
+      "observed_at": "2026-12-04T03:00:00Z",
+      "expires_at": "2026-12-04T03:15:00Z",
+      "facts": {
+        "installed": {
+          "value": true,
+          "state": "verified",
+          "source": "fixture"
+        },
+        "actions": {
+          "value": [
+            "draft"
+          ],
+          "state": "verified",
+          "source": "fixture"
+        }
+      }
+    }
+  ]
+}

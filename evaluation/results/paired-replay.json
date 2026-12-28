@@ -1,0 +1,17 @@
+{
+  "cohort": "historical_replay",
+  "control": "claude-4-5-opus-high",
+  "cost_unit": "source cost * 1000000",
+  "fixed_solved": 119,
+  "dynamic_solved": 120,
+  "check": {
+    "pairs": 156,
+    "ambiguous": 0,
+    "promote": false,
+    "reason": "incomplete_measurements",
+    "quality_delta_bp": 64,
+    "cost_delta": -80133165,
+    "seconds_delta": null,
+    "rework_delta": null
+  }
+}

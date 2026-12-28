@@ -20,6 +20,8 @@ v0.1 以 CLI 和 Skill 为入口。`status --brief` 显示当前队首、阶段�
 
 ## 架构与职责
 
+[项目知识交接设计稿](context-sync.md)说明新项目首次建档、AI 换手、同一会话增量更新和前置成果交接的拟议流程。可用[离线样例](assets/zh/context-sync.html)比较不同条件下的派单内容。
+
 ```mermaid
 flowchart LR
     Owner["用户 / GPT 规划与审阅"] -->|计划、签收或退回| Core["队列与验收规则"]

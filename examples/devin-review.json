@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "project": "atlas-search",
+  "revision": "r1",
+  "goal": "Help readers recover from an empty search.",
+  "lead": "codex-cli",
+  "reviewer": "editor",
+  "workers": {
+    "devin-cli": {
+      "observed_at": "2026-01-01T09:00:00Z",
+      "expires_at": "2026-01-01T09:10:00Z",
+      "ready": false,
+      "proof": {},
+      "blocked": {},
+      "allow": {}
+    }
+  },
+  "tasks": [
+    {
+      "id": "empty-search",
+      "action": "inspect",
+      "state": "open",
+      "owner": "devin-cli",
+      "work": "Review the empty search message and suggest a clearer recovery action.",
+      "why": "Decide which label to test before release.",
+      "read": ["screen.txt"],
+      "files": {
+        "screen.txt": "33cbd4d51ed880de61d33afce87699eb03e0ef9235a2104d28cfd429bdef195a"
+      },
+      "write": [],
+      "resources": [],
+      "accept": ["Quote the ambiguous label.", "Give one replacement and a user test."]
+    }
+  ]
+}
