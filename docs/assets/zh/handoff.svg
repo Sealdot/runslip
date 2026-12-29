@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="394" viewBox="0 0 1000 394" role="img" aria-labelledby="title" lang="zh">
+<title id="title">凭原任务的证据接续工作</title>
+<rect x="0" y="0" width="1000" height="394" rx="18" fill="#f2f7f2"/>
+<text x="38" y="47" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Atlas  /  同一项改动，跨 AI 接力</text>
+<text x="960" y="46" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" text-anchor="end">交接示例</text>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="131" cy="124" r="29" fill="#095c52"/>
+<g transform="translate(131 124)" opacity="1">
+<path d="M-6 -8l-8 8 8 8M6 -8l8 8 -8 8M3 -12l-6 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="131" y="201" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="middle">开发</text>
+<text x="131" y="236" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500" text-anchor="middle">AI 甲导出 M17</text>
+</g>
+<path d="M160 124h187" fill="none" stroke="#c5d8ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M160 124h182" fill="none" stroke="#095c52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(0 0)" opacity="1">
+<path d="M334 117l9 7 -9 7" fill="none" stroke="#095c52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="377" cy="124" r="29" fill="#ffd187"/>
+<g transform="translate(377 124)" opacity="1">
+<path d="M-4 -7v14M4 -7v14" fill="none" stroke="#092f30" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="377" y="201" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="middle">中断</text>
+<text x="377" y="236" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500" text-anchor="middle">核对原任务和回执</text>
+</g>
+<path d="M406 124h187" fill="none" stroke="#c5d8ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M406 124h182" fill="none" stroke="#095c52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(0 0)" opacity="1">
+<path d="M580 117l9 7 -9 7" fill="none" stroke="#095c52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="623" cy="124" r="29" fill="#095c52"/>
+<g transform="translate(623 124)" opacity="1">
+<path d="M-11 -4h20l-5 -5M11 4h-20l5 5" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="623" y="201" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="middle">换人接续</text>
+<text x="623" y="236" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500" text-anchor="middle">AI 乙接手验证 M17</text>
+</g>
+<path d="M652 124h187" fill="none" stroke="#c5d8ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M652 124h182" fill="none" stroke="#095c52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(0 0)" opacity="1">
+<path d="M826 117l9 7 -9 7" fill="none" stroke="#095c52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="869" cy="124" r="29" fill="#095c52"/>
+<g transform="translate(869 124)" opacity="1">
+<path d="M-9 0l6 6 12 -13" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="869" y="201" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="middle">独立验收</text>
+<text x="869" y="236" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500" text-anchor="middle">审阅者核验证据</text>
+</g>
+<g transform="translate(0 0)" opacity="1">
+<rect x="36" y="278" width="928" height="79" rx="14" fill="#092f30"/>
+<g transform="translate(77 317)" opacity="1">
+<path d="M-9 -12h13l6 6v18h-19zM-4 -1h8M-4 5h6" fill="none" stroke="#c2fa85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="110" y="325" fill="#c2fa85" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start">M17 交接单</text>
+<path d="M292 299v37" fill="none" stroke="#537a70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="321" y="325" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="500" text-anchor="start">已确认导出成功。待验证平板断网后能否重新打开。</text>
+</g>
+</svg>

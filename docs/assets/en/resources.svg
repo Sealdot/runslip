@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="394" viewBox="0 0 1000 394" role="img" aria-labelledby="title" lang="en">
+<title id="title">Queue simulator tests while documentation continues</title>
+<rect x="0" y="0" width="1000" height="394" rx="18" fill="#f2f7f2"/>
+<text x="38" y="47" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Two projects  /  One shared simulator</text>
+<text x="960" y="46" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" text-anchor="end">Example schedule</text>
+<path d="M204 94H954m-10 -7 10 7 -10 7" fill="none" stroke="#44655f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="38" y="100" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" text-anchor="start">Time</text>
+<path d="M565 111V351" fill="none" stroke="#9ebfb4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<text x="38" y="167" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Atlas</text>
+<rect x="204" y="129" width="750" height="58" rx="10" fill="#e1ebe5"/>
+<rect x="204" y="129" width="355" height="58" rx="10" fill="#095c52"/>
+<g transform="translate(0 1.9984014443252818e-15)" opacity="0.9999999999999998">
+<text x="381.5" y="166" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="middle">Test on simulator</text>
+</g>
+<text x="38" y="252" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Birch</text>
+<rect x="204" y="214" width="750" height="58" rx="10" fill="#e1ebe5"/>
+<g transform="translate(0 0)" opacity="1">
+<g transform="translate(237 243)" opacity="1">
+<path d="M-10 -7h20M-10 0h14M-10 7h8" fill="none" stroke="#44655f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="268" y="251" fill="#44655f" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="500" text-anchor="start">Waiting for simulator</text>
+</g>
+<rect x="571" y="214" width="383" height="58" rx="10" fill="#095c52"/>
+<g transform="translate(0 1.9984014443252818e-15)" opacity="0.9999999999999998">
+<text x="762.5" y="251" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="middle">Test after release</text>
+</g>
+<text x="38" y="337" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Birch</text>
+<rect x="204" y="299" width="750" height="58" rx="10" fill="#e1ebe5"/>
+<rect x="204" y="299" width="750" height="58" rx="10" fill="#cbead8"/>
+<g transform="translate(0 1.9984014443252818e-15)" opacity="0.9999999999999998">
+<text x="579" y="336" fill="#092f30" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="600" text-anchor="middle">Draft documentation in parallel</text>
+</g>
+</svg>

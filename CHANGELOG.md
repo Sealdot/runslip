@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1 · 2026-12-29
+
+- Follow one developer across agents and projects in the [English](README.md) and [Chinese](README.zh-CN.md) guides. Three illustrated examples cover assignment, an interrupted handoff and a shared simulator.
+- [Watch the 60-second tour](https://github.com/Sealdot/runslip/releases/tag/v0.4.1) in either language. The queue sequence uses output from the offline demo. The token comparison covers the Atlas preview only.
+- Rebuild the six localized SVGs with `node tools/build_tour.cjs`. The CLI and installation requirements are unchanged.
+
 ## v0.4.0 · 2026-12-29
 
 ### Handoff previews
