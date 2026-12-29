@@ -1,0 +1,4 @@
+interface:
+  display_name: "对话增量回读"
+  short_description: "复查同一对话时保留新消息、状态变化和错误，减少重复回读"
+  default_prompt: "请用 $thread-read-delta 核对授权对话的最新回执，保留变化和仍缺的证据。"

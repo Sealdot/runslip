@@ -118,6 +118,10 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue((bundle / "docs/assignment.md").is_file())
         self.assertTrue((bundle / "docs/context-usage.md").is_file())
         self.assertIn("context-preview", self.call(*args, "--help").stdout)
+        self.assertIn("--brief", self.call(*args, "context-preview", "--help").stdout)
+        for skill in ("repeat-run-check", "runslip-handoff-check", "thread-read-delta"):
+            self.assertTrue((bundle / "skills" / skill / "SKILL.md").is_file())
+        self.assertTrue((bundle / "skills/runslip-handoff-check/scripts/compact_json.py").is_file())
         demo = self.call(sys.executable, "-BS", bundle / "examples/context_demo.py")
         self.assertIn("fixture-worker → example-api", demo.stdout)
         self.assertIn("delta", demo.stdout)

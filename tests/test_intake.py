@@ -13,6 +13,37 @@ def intake(brief):
 
 
 class IntakeTests(unittest.TestCase):
+    def test_ui_brief_separates_static_review_and_preserves_final_signoff(self):
+        main, review = intake("Implement the new UI in card.swift using ref.png.")["tasks"]
+        self.assertEqual(main["write"], ["card.swift"])
+        self.assertEqual((review["action"], review["read"], review["write"]), ("inspect", ["ref.png"], []))
+        self.assertNotIn("owner", review)
+        self.assertFalse(dependency_gap(review, [main, review]))
+        main, review = intake("审阅并改善卡片页面的信息层级和决策反馈。")["tasks"]
+        self.assertEqual([main["action"], review["action"]], ["implement", "inspect"])
+        for brief in ("审阅这个页面的交互（信息展示）。", "Review the visual hierarchy of panel.png."):
+            check, = intake(brief)["tasks"]
+            self.assertEqual(check["action"], "inspect")
+        check, = intake("请独立审阅并签收界面。")["tasks"]
+        self.assertEqual(check["action"], "audit")
+
+    def test_independent_ui_opinion_precedes_synthesis_and_does_not_claim_signoff(self):
+        plan = intake("把交互设计交给专家独立审阅一轮，最后由主责汇总双方意见。")
+        review, summary = plan["tasks"]
+        self.assertEqual((review["action"], summary["action"]), ("inspect", "draft"))
+        self.assertEqual(summary["depends_on"], [review["id"]])
+        self.assertNotIn("owner", review)
+        self.assertFalse(plan["workers"])
+        self.assertEqual(intake("请独立审阅发布合规性。")["tasks"][0]["action"], "audit")
+
+    def test_no_generic_review_or_order_bypass(self):
+        for brief in ("更新接口交互协议。", "修改 api.py，不动界面交互。", "Fix ui.py.",
+                      "Adjust the UI. Skip independent review.", "调整页面交互，不外发。"):
+            self.assertEqual(len(intake(brief)["tasks"]), 1, brief)
+        self.assertEqual(intake("等批准后再改善页面的信息层级。")["tasks"][-1]["state"], "waiting")
+        tasks = intake("Implement the parser. Then change the UI using ref.png.")["tasks"]
+        self.assertEqual(tasks[-1]["depends_on"], [tasks[0]["id"]])
+
     def test_inert_reproducible_plan_and_verbatim_limits(self):
         brief = "  先根据 spec.md 修改 src/reader.py 的阅读器；同时核对 legend.txt 和 source.txt。\n" \
                 "等阅读器实现完成后，再运行 tests/reopen.py。验收：断网重开仍可读。不要外发。"

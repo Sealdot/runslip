@@ -196,6 +196,18 @@ def metadata(packet):
     return {k: packet[k] for k in ("packet", "knowledge_digest", "edition", "mode", "size_bytes")}
 
 
+def brief_preview(packet):
+    """Local sizing and continuity checks only. Never a dispatch or receipt input."""
+    audience = packet["audience"]
+    counts = {k: len(packet[k]) for k in ("supplied", "reused", "omitted")}
+    counts.update({k: len(packet["context"][k]) for k in ("replaced", "withdrawn")})
+    return dict(preview_only=True, worker=audience["worker"], transport=audience["transport"],
+                packet=packet["packet"], prompt_sha256=packet["prompt_sha256"],
+                edition=packet["edition"], mode=packet["mode"], reason=packet["reason"],
+                size_bytes=packet["size_bytes"], remaining_bytes=packet["limit"] - packet["size_bytes"],
+                characters=packet["characters"], counts=counts)
+
+
 def eligibility(directory, plan, root=None):
     if not directory:
         require(plan["version"] == 1, "A knowledge-enabled plan requires --knowledge DIR.")
@@ -232,6 +244,8 @@ def add_commands(commands):
             parser.add_argument("draft")
         if name == "context-preview":
             parser.add_argument("task", nargs="?", default="main")
+            parser.add_argument("--brief", action="store_true",
+                                help="print only local checks and sizes. --out still saves the full private preview")
             parser.add_argument("--worker", help="inspect one recipient, otherwise use live assignment")
             parser.add_argument("--local-tools", metavar="FILE", help="additional workers for live matching")
             parser.add_argument("--relay", action="store_true", help="include existing relay jobs in live matching")
@@ -304,4 +318,9 @@ def preview(args):
         require(not args.worker and packet["audience"]["transport"] == "file",
                 "Only a live file handoff proposal may export a body.")
         publish(packet["body"], args.body_out)
-    return output(args, packet)
+    if not args.brief:
+        return output(args, packet)
+    summary = brief_preview(packet)
+    if args.out:
+        summary.update(output(args, packet))
+    return summary

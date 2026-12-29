@@ -13,7 +13,8 @@ SERIAL = r"按顺序|依次|依序|串行|\b(?:in order|sequentially)\b"
 NEXT = r"然后|随后|接着|之后|最后|再(?!次)|\b(?:and then|then|next|finally|afterwards)\b"
 PARALLEL = r"同时|并行|同步|\b(?:in parallel|meanwhile|concurrently|simultaneously)\b"
 OTHER = r"另外|另行|独立|另一个|\b(?:separately|also|independently)\b"
-LIMIT = (r"限制|约束|不|禁止|别|无需|严禁|只允许|仅限|"
+LIMIT = (r"限制|约束|不|禁止|别|无需|严禁|只允许|仅限|跳过|"
+         r"\bskip\s+(?:(?:independent|visual|UI|UX|design)\s+)*review\b|"
          r"\b(?:constraints?|restrictions?|do not|don't|never|no|without|read[- ]only|must not)\b")
 ACCEPT = r"验收(?:条件|标准|要求|(?=\s*[:：]))|成功标准|\b(?:acceptance(?: criteria)?|done when|success criteria)\b"
 WAIT = (r"等(?!级|等|待(?:时间|时长|队列|状态))(?:待|到)?|待(?!办|遇)|依赖|"
@@ -38,13 +39,98 @@ ACTIONS = (
     ("test", r"运行|执行测试|跑(?:一遍|一下)?(?:测试|回归|用例|脚本)|测试|实测|\b(?:run|execute|test)\b"),
     ("implement", r"实现|修改|更新|新增|新建|修复|开发|重构|编辑|改动|编写|补齐|完善|"
                   r"\b(?:implement|modify|edit|fix|change|update|create|refactor|add|patch)\b"),
-    ("draft", r"撰写|起草|写(?:一份|一版|出|稿|建议|报告|文案)?|拟定|\b(?:write|draft|compose|summarize)\b"),
+    ("draft", r"撰写|起草|写(?:一份|一版|出|稿|建议|报告|文案)?|拟定|汇总(?:双方|审阅)意见|\b(?:write|draft|compose|summarize)\b"),
     ("plan", r"规划|制定|设计|梳理|拆解|\b(?:plan|design|outline)\b"),
     ("inspect", r"核对|对照|分析|检查|核实|核验|比较|比对|阅读(?!器)|查看|查阅|审查|"
                 r"\b(?:check|inspect|read|compare|analyze|analyse|verify|examine)\b"),
 )
 ACTION = re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in ACTIONS), re.I)
 SOURCE = re.compile(r"参考|根据|依据|使用|源自|\b(?:using|from|based on|with)\b", re.I)
+# Look for a user-visible decision, not a file extension, an API or a generic code review.
+UI = re.compile(
+    r"信息(?:层级|架构|展示|层次)|视觉(?:层级|设计|审阅|走查|重心)|交互(?:设计|流程|体验|审阅|反馈|逻辑|优化)|"
+    r"操作顺序.{0,16}(?:动作含义|返回路径)|用户体验(?:审阅|评审|走查)|"
+    r"(?:页面|界面|弹窗|卡片|按钮|面板|菜单|表单|首屏).{0,18}(?:交互|布局|排版|层级|主次|反馈|动线|可读性|易用性)|"
+    r"(?:审阅|评审|走查|优化|调整|重做|设计|改进|改善|重构).{0,12}(?:界面|页面交互|交互设计|按钮布局)|"
+    r"(?<![a-z0-9_])(?:UI|UX)(?![a-z0-9_])|\b(?:interaction design|interaction flow|visual hierarchy|"
+    r"information (?:architecture|hierarchy)|user (?:flow|experience)|screen layout|button hierarchy|visual review)\b", re.I)
+NO_UI_REVIEW = re.compile(
+    r"已领(?:取)?的?子单|(?:只|仅)(?:查|查询|核对).{0,12}状态|^\s*(?:请)?(?:只|仅)?复盘|"
+    r"(?:只|仅)(?:由|让)?\s*(?:主责|Codex)\s*(?:自己|独自|自审|审阅)|"
+    r"(?:不用|不要|无需|禁止)(?:再)?(?:交给|找|让|请)?(?:其他|别的)\s*AI|"
+    r"\b(?:status only|self[- ]review only|no other (?:ai|agents?)|no delegation)\b|"
+    r"(?:无需|不必|不做|不需要|不要|禁止|跳过|不涉及|不改|不动|仅做后端|只改后端).{0,12}"
+    r"(?:交互|视觉|界面|信息层级|UI|UX|审阅|评审|复核|分派|外发)|"
+    r"(?:禁止|不要|不得|不可|不允许|不)(?:外发|转派|分派)|"
+    r"\b(?:skip|without|no|do not|don't|never)\s+(?:\w+\s+){0,3}(?:ui|ux|design review|review|delegate|share)\b", re.I)
+IMAGE = re.compile(r"\.(?:png|jpe?g|webp|gif|heic|avif)$", re.I)
+SIGN_OFF = re.compile(r"验收|签收|终审|批准|\b(?:audit|approve|sign[- ]?off|final review)\b", re.I)
+UI_CHANGE = re.compile(r"(?:^|并且?|以及|同时|[，,]\s*)(?:优化|调整|改善|改进|重做|修改|重构|实现)|"
+                       r"(?:^|\band\s+)(?:adjust|improve|redesign|implement|change|fix)\b", re.I)
+
+
+def ui_text(value):
+    return bool(UI.search(PATH.sub(" ", value)))
+
+
+def ui_inspection(task):
+    return task["action"] == "inspect" and (
+        "ui-review" in task.get("skills", ()) or ui_text(task["work"]))
+
+
+def ui_authors(plan):
+    return {plan["lead"]} | {t["owner"] for t in plan["tasks"] if t["action"] == "implement" and "owner" in t}
+
+
+def missing_ui_review(plan):
+    """Propose one static check before the allocator short-circuits owned work.
+
+    No inherited owner, grant, editable source, device, or guessed file path.
+    A lead's own walkthrough leaves the independent check outstanding.
+    """
+    tasks = plan["tasks"]
+    authors = ui_authors(plan)
+
+    def walkthrough(t):
+        if t["action"] != "inspect":
+            return False
+        # Unassigned, open inspections are already candidates for an independent review.
+        return t["owner"] in authors if "owner" in t else t["state"] in ("owned", "coupled")
+
+    if any((ui_inspection(t) and not walkthrough(t)) or
+           (t["action"] == "audit" and ui_text(t["work"])) for t in tasks):
+        return None
+    targets = [t for t in tasks if (t["action"] in ("implement", "plan", "draft") or walkthrough(t))
+               and t["state"] != "done"]
+    if not targets or NO_UI_REVIEW.search(plan["goal"]):
+        return None
+    relevant = [t for t in targets if ui_text(t["work"]) or any(ui_text(a) for a in t.get("accept", ()))]
+    if not relevant and ui_text(plan["goal"]):
+        relevant = targets
+    if not relevant or any(NO_UI_REVIEW.search(s) for t in relevant for s in [t["work"], *t.get("accept", ())]):
+        return None
+    zh = bool(re.search(r"[\u4e00-\u9fff]", plan["goal"]))
+    ids = {t["id"] for t in tasks}
+    tid = "ui-review"
+    if tid in ids:
+        tid = next(f"ui-review-{i}" for i in range(2, len(ids) + 3) if f"ui-review-{i}" not in ids)
+    deps = list(dict.fromkeys(d for t in relevant for d in t.get("depends_on", ())))
+    # A change in progress can be reviewed on frozen screens. An unresolved
+    # prerequisite or a pause cannot be bypassed by creating a new task.
+    paused = any(t["state"] == "waiting" or dependency_gap(t, tasks) for t in relevant)
+    return dict(id=tid, action="inspect", state="waiting" if paused else "open",
+                work=("独立静态审阅界面截图中的信息层级、操作选择和状态反馈。"
+                      if zh else "Review UI hierarchy, action choices and state feedback on frozen screens."),
+                why=("判断哪些误读会改变用户操作，供原负责人决定是否修改。"
+                     if zh else "Identify misinterpretations that would change a user decision."),
+                skills=["ui-review"], prefer=["visual-hierarchy", "interaction-design"],
+                read=[], write=[], resources=[], depends_on=deps,
+                accept=(["引用具体画面和文案，按影响说明误读风险、最小改法和复验步骤。",
+                         "列明未读材料和需实测的行为，不代为签收。"] if zh else
+                        ["Cite screens and labels, rank risks, suggest minimal fixes and checks.",
+                         "List unread inputs and untested behavior. Do not sign off."]))
+
+
 SUGGEST = {
     "plan": ("列出步骤、前提和待确认项。", "List steps, prerequisites and open questions."),
     "inspect": ("逐项给出结论、出处和未能核实的内容。", "Report findings, sources and unresolved checks."),
@@ -219,6 +305,11 @@ def decompose(requirement, project, revision, lead, reviewer):
             limits.append(part)
             continue
         action, read, write = _scope(body)
+        if ui_text(body) and not SIGN_OFF.search(body):
+            if action in (None, "plan", "audit", "inspect") and UI_CHANGE.search(body):
+                action = "implement"
+            elif action == "audit" or "独立审阅" in body or re.match(r"(?:评审|走查|复核|看看)", body):
+                action = "inspect"
         if serial and tasks and not refs and not _starts(PARALLEL + "|" + OTHER, body):
             refs = [None]
         edges, unknown = _dependencies(refs, tasks)
@@ -243,5 +334,11 @@ def decompose(requirement, project, revision, lead, reviewer):
         task["accept"] = list(dict.fromkeys(criteria + limits))
     plan = dict(version=1, project=project, revision=revision, goal=requirement, lead=lead, reviewer=reviewer,
                 workers={}, tasks=tasks)
+    review = missing_ui_review(plan)
+    if review:
+        review["read"] = list(dict.fromkeys(name for t in tasks for name in t["read"]
+                                             if IMAGE.search(name) and ui_text(t["work"])))
+        review["accept"].extend(limits)
+        tasks.append(review)
     validate(plan)
     return plan

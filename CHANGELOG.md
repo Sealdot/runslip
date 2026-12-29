@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.4.0 · 2026-12-29
+
+### Handoff previews
+
+- Use `context-preview --brief` to check version, budget, changes and packet identity. Add `--out NEW.json` to retain the complete private preview for receipt checks. The original preview remains the default.
+- Reproduce the [Atlas comparison](evaluation/results/preview-tokens.md). The fictional CLI example prints 212 tokens instead of 1,088 with the same 798-byte handoff. The measurement covers terminal output only.
+- Ship three optional coordinator skills for [repeated work](skills/repeat-run-check/SKILL.md), [thread updates](skills/thread-read-delta/SKILL.md) and [handoff checks](skills/runslip-handoff-check/SKILL.md). The optional JSON helper inspects unfrozen data or writes a separate copy.
+
+### Independent interface review
+
+- Recognize UI and interaction-design work in Chinese and English. Keep existing owners, separate authors from reviewers, and check screenshot-reading evidence and frozen inputs.
+- Save a missing review as a new, unapproved draft with [`assign --review-plan`](docs/assignment.md). When a knowledge edition belongs to a different plan, refresh the binding and permissions before making offers.
+
+### Devin inspection
+
+- Support a [pinned Fable review](docs/devin-review.md) in adaptive assignment. Bind the policy and a fresh session to the approval.
+- Optionally launch from a trusted parent workspace with scoped knowledge, relay checks and explicit reconciliation of an unrelated pending return. Keep the frozen inputs, workspace trust checks and one-attempt rule.
+
 ## v0.3.0 · 2026-12-28
 
 ### Recovery and evaluation

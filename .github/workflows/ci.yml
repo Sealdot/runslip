@@ -43,6 +43,8 @@ jobs:
         run: |
           python -S tools/build_diagrams.py
           python -S evaluation/build_report.py
+          python -S evaluation/preview_tokens.py
+          node evaluation/check_thread_delta.cjs
           git diff --exit-code -- docs/assets evaluation/results
       - name: Test the core, simulated adapters and installation
         env:

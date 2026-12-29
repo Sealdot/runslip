@@ -1,0 +1,4 @@
+interface:
+  display_name: "RunSlip 交接预检"
+  short_description: "核对交接包版本、预算和材料复用，按需展开私有正文与证据"
+  default_prompt: "请用 $runslip-handoff-check 检查当前 RunSlip 交接预览的预算和版本，只读核对。"

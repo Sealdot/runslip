@@ -13,6 +13,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
+import adaptive
 import assignment
 import capabilities
 import context_sync
@@ -57,7 +58,10 @@ def add_commands(commands):
     parser.add_argument("task")
     parser.add_argument("--check-root", metavar="DIR", required=True, help="approved frozen review workspace")
     parser.add_argument("--source-root", metavar="DIR", help="root of pinned originals")
+    parser.add_argument("--cli-workspace", metavar="DIR", help="explicitly trusted project containing the frozen review")
+    parser.add_argument("--workspace-receipt", metavar="JOB", help="verified unrelated return awaiting sign-off in that project")
     parser.add_argument("--knowledge", metavar="DIR", help="approved project knowledge")
+    parser.add_argument("--adaptive", metavar="POLICY", help="match the same versioned model policy as assign")
     parser.add_argument("--local-tools", metavar="FILE", help="same local inventory as assign")
     parser.add_argument(
         "--relay", action="store_true", help="check --db and register the approved run via CodexDevinRelay"
@@ -172,6 +176,37 @@ def trust_entry(root):
     return any(Path(p).expanduser().resolve() == root for p in paths)
 
 
+def workspace(args, db, root, source, task):
+    """Keep the relay card on the frozen input directory, even when the CLI runs at a project root."""
+    if not args.cli_workspace:
+        require(not args.workspace_receipt, "A workspace receipt requires --cli-workspace.")
+        return root, None
+    parent = Path(args.cli_workspace).expanduser().resolve(strict=True)
+    require(db and args.knowledge and parent in root.parents and parent != parent.parent
+            and parent in source.parents and trust_entry(parent) is True,
+            "Use an explicitly trusted project containing both input directories, with relay and knowledge.")
+    rows = []
+    candidate = digest(task.get("files"))
+    with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as con:
+        for key, phase, rev, raw in con.execute("SELECT id,phase,rev,body FROM jobs WHERE project=?", (str(parent),)):
+            body = json.loads(raw)
+            require(isinstance(body, dict) and isinstance(body.get("card", {}), dict), "Check the original card.")
+            refs = (body.get("card", {}).get("checkpoint"), body.get("receipt"), body.get("previous_receipt"))
+            require(all(r is None or isinstance(r, dict) and r.get("candidate") != candidate for r in refs),
+                    "Check the existing candidate in the original workspace. Do not resend.")
+            if phase not in ("closed", "cancelled"):
+                rows.append((key, phase, rev, body))
+    if not rows and not args.workspace_receipt:
+        return parent, None
+    require(len(rows) == 1, "Reconcile the original workspace before review.")
+    key, phase, rev, body = rows[0]
+    receipt = body.get("receipt") or {}
+    require(key == args.workspace_receipt and phase == "review" and text(receipt.get("candidate"))
+            and not body.get("previous_receipt"),
+            "Check ownership and the unrelated return in the original workspace. Do not resend.")
+    return parent, dict(id=key, revision=rev, binding=digest(body))
+
+
 def executable():
     candidate = shutil.which("devin") or capabilities.BUNDLED_CLI[WORKER]
     path = Path(candidate).resolve(strict=True)
@@ -187,13 +222,17 @@ def relay_script():
     return Path.home() / ".agents/skills/codex-devin-relay/scripts/relay.py"
 
 
-def prompt(card):
+def prompt(card, cwd=None):
     cp = card["checkpoint"]
+    files = cp["evidence"]
+    if cwd is not None:
+        prefix = Path(card["project"]).relative_to(cwd)
+        files = [str(prefix / name) for name in files]
     return RULE.encode() + canonical(
         dict(
             job=card["id"],
             candidate=cp["candidate"],
-            files=cp["evidence"],
+            files=files,
             work=card["goal"],
             accept=card["acceptance"],
         )
@@ -203,6 +242,8 @@ def prompt(card):
 def prepare(args):
     plan, task, root, source, job = lookup(args)
     db = relay_db(args)
+    policy = adaptive.load(args)
+    require(policy is None or args.knowledge, "Adaptive review requires --knowledge.")
     reservations = text_handoff.prior_jobs(plan)
     require(
         not prior(db, task, root, source, job, reservations),
@@ -218,13 +259,19 @@ def prepare(args):
         reservations,
         knowledge=args.knowledge,
         check_root=root,
+        adaptive=policy,
     )
+    allocation = adaptive.selected(report, task["id"]) if policy is not None else None
+    if allocation:
+        require(allocation["worker"] == WORKER and allocation["model"] == allocation["version"] == MODEL
+                and allocation["session"]["mode"] == "fresh", "Select the pinned Fable model in a new session.")
     card = assignment.relay_card(plan, report, task["id"], root, args.source_root, args.knowledge)
     require(
         all((root / f).resolve(strict=True) == root / f for f in task["read"]),
         "Use frozen files without symlinks.",
     )
-    payload = prompt(card)
+    cwd, returned = workspace(args, db, root, source, task)
+    payload = prompt(card, cwd)
     cli = executable()
     request = dict(
         job=job,
@@ -233,7 +280,7 @@ def prepare(args):
         mode="in-process",
         permission_mode="normal",
         respect_workspace_trust=True,
-        explicit_trust_entry=trust_entry(root),
+        explicit_trust_entry=trust_entry(cwd),
         plan_digest=report["plan_digest"],
         candidate=card["checkpoint"]["candidate"],
         inspection=inspection_key(source, task),
@@ -246,11 +293,16 @@ def prepare(args):
         size_bytes=len(payload),
         relay=digest(str(db)) if db else None,
     )
+    if cwd != root:
+        request.update(cli_workspace=digest(str(cwd)), workspace_receipt=returned)
+    if allocation:
+        request.update(allocation=allocation, policy_digest=digest(policy))
     if db:
         require(db.name == "relay.sqlite3", "Select CodexDevinRelay's relay.sqlite3.")
         request["relay_script_sha256"] = hashlib.sha256(relay_script().read_bytes()).hexdigest()
     if args.knowledge:
-        packet = context_sync.build(plan, task["id"], WORKER, args.knowledge, root, native=True)
+        packet = context_sync.build(plan, task["id"], WORKER, args.knowledge, root, native=True,
+                                    allocation=allocation)
         require(
             packet["body"] == card["goal"]
             and "Context packet sha256:" + packet["packet"] in card["checkpoint"]["verified"],
@@ -264,7 +316,7 @@ def prepare(args):
     return dict(request, approval_digest=digest(request)), card
 
 
-def check_cli(cli, root, source):
+def check_cli(cli, root, source, frozen=None):
     """Only after approval. Never print account data or assume an idle session was released."""
 
     def call(*args):
@@ -293,7 +345,7 @@ def check_cli(cli, root, source):
         for s in rows:
             directory = s.get("working_directory")
             require(not directory or text(directory), "Check Devin session directories.")
-            if directory and Path(directory).resolve() in (root, source):
+            if directory and Path(directory).resolve() in (root, source, frozen):
                 require(
                     str(s.get("state")).lower() not in {"running", "active", "working", "busy", "processing"},
                     "A Devin session is active in the workspace. Check ownership before sending.",
@@ -328,10 +380,17 @@ def unchanged(args, request, card):
     ):
         return False
     if args.knowledge:
-        packet = context_sync.build(plan, args.task, WORKER, args.knowledge, root, native=True)
+        if "allocation" in request and digest(adaptive.load(args)) != request["policy_digest"]:
+            return False
+        packet = context_sync.build(plan, args.task, WORKER, args.knowledge, root, native=True,
+                                    allocation=request.get("allocation"))
         if context_sync.metadata(packet) != request["context_binding"]:
             return False
     db = relay_db(args)
+    cwd, returned = workspace(args, db, root, source, task)
+    if (request.get("cli_workspace", request["workspace"]) != digest(str(cwd))
+            or request.get("workspace_receipt") != returned or trust_entry(cwd) != request["explicit_trust_entry"]):
+        return False
     if db and (
         digest(str(db)) != request["relay"]
         or hashlib.sha256(relay_script().read_bytes()).hexdigest() != request["relay_script_sha256"]
@@ -344,7 +403,8 @@ def execute(args, cli, folder, request, card):
     """The durable reservation precedes even the relay registration. No retries or --resume."""
     save = text_handoff.save
     path = folder / "prompt.txt"
-    save(path, prompt(card))
+    cwd = Path(args.cli_workspace or card["project"]).expanduser().resolve(strict=True)
+    save(path, prompt(card, cwd))
     if args.relay:
         # Keep generic relay dispatch disabled. It cannot pin this model.
         save(folder / "card.json", canonical(card))
@@ -353,14 +413,14 @@ def execute(args, cli, folder, request, card):
         unchanged(args, request, card)
         and hashlib.sha256(path.read_bytes()).hexdigest() == request["prompt_sha256"]
         and cli_identity(cli) == request["cli"]
-        and trust_entry(Path(card["project"])) == request["explicit_trust_entry"],
+        and digest(str(cwd)) == request.get("cli_workspace", request["workspace"]),
         "Check changed inputs, CLI, trust or ownership before execution.",
     )
     command = [cli, *FLAGS, "--prompt-file", path, "--print"]
     started = time.monotonic()
     with (folder / "stdout.log").open("xb") as out, (folder / "stderr.log").open("xb") as err:
         with subprocess.Popen(
-            command, cwd=card["project"], stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True
+            command, cwd=cwd, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True
         ) as process:
             try:
                 save(
@@ -416,7 +476,7 @@ def run(args):
         previous = prior(relay_db(args), task, root, source, job, reservations)
         local = reservations.get(task["id"])
         folder = store() / (previous["id"] if previous and previous.get("source") == "same_inspection" else job)
-        return dict(
+        result = dict(
             job=job,
             previous=previous,
             sent=False,
@@ -425,10 +485,16 @@ def run(args):
             has_process_record=(folder / "process.json").is_file(),
             has_draft=(folder / "draft.md").is_file(),
         )
+        if args.cli_workspace:
+            _, result["workspace_receipt"] = workspace(args, relay_db(args), root, source, task)
+        return result
     request, card = prepare(args)
     if args.send is None:
         if args.prompt_out:
-            publish(prompt(card).decode(), args.prompt_out)
+            cwd = Path(args.cli_workspace or card["project"]).expanduser().resolve(strict=True)
+            payload = prompt(card, cwd)
+            require(hashlib.sha256(payload).hexdigest() == request["prompt_sha256"], "Preview changed.")
+            publish(payload.decode(), args.prompt_out)
         return dict(request, phase="preview", sent=False)
     require(args.send == request["approval_digest"], "Review the exact request digest before sending.")
     require(
@@ -437,9 +503,8 @@ def run(args):
     )
     cli = executable()
     require(cli_identity(cli) == request["cli"], "The CLI changed. Review a new preview.")
-    check_cli(
-        cli, Path(card["project"]), Path(args.source_root).expanduser().resolve() if args.source_root else None
-    )
+    check_cli(cli, Path(args.cli_workspace or card["project"]).expanduser().resolve(),
+              Path(args.source_root).expanduser().resolve() if args.source_root else None, Path(card["project"]))
     job = request["job"]
     folder = store() / job
     text_handoff.reserve(folder, request, card, prepare, args, alias=alias_path(request["inspection"]))

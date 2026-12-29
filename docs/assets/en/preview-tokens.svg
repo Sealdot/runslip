@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380" role="img" aria-labelledby="t d" lang="en">
+<title id="t">How many tokens does a handoff preview need?</title><desc id="d">Fictional map task. Full preview 1088, brief 212. The handoff is still 798 bytes.</desc>
+<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect width="1000" height="380" rx="18" fill="#f2f6f2"/>
+<rect x="665" y="32" width="303" height="260" rx="16" fill="#103f39"/>
+<path d="M32 312H968" stroke="#bbcdc5"/>
+<text x="36" y="52" font-size="16" font-weight="650" text-anchor="start" fill="#43665e">RUNSLIP    /    ATLAS     ·     FICTIONAL MAP TASK</text>
+<text x="34" y="97" font-size="24" font-weight="700" text-anchor="start" fill="#123b36">How many tokens does a handoff preview need?</text>
+<text x="36" y="150" font-size="21" font-weight="600" text-anchor="start" fill="#123b36">Full preview</text>
+<text x="624" y="150" font-size="25" font-weight="700" text-anchor="end" fill="#123b36">1,088</text>
+<rect x="36" y="163" width="588" height="23" rx="5" fill="#dfebe5"/>
+<rect x="36" y="163" width="588.00" height="23" rx="5" fill="#90aaa3"/>
+<text x="36" y="234" font-size="21" font-weight="600" text-anchor="start" fill="#123b36">Brief preview  --brief</text>
+<text x="624" y="234" font-size="25" font-weight="700" text-anchor="end" fill="#123b36">212</text>
+<rect x="36" y="247" width="588" height="23" rx="5" fill="#dfebe5"/>
+<rect x="36" y="247" width="114.57" height="23" rx="5" fill="#007b65"/>
+<text x="692" y="82" font-size="21" font-weight="550" text-anchor="start" fill="#e3f3ec">Fewer preview tokens</text>
+<text x="688" y="163" font-size="72" font-weight="720" text-anchor="start" fill="#b9f6ce">80.5%</text>
+<path d="M692 194H941" stroke="#548079"/>
+<text x="692" y="232" font-size="21" font-weight="620" text-anchor="start" fill="white">Handoff unchanged</text>
+<text x="692" y="263" font-size="18" font-weight="500" text-anchor="start" fill="#d4eae1">798 bytes  ·  same digest</text>
+<text x="36" y="352" font-size="18" font-weight="500" text-anchor="start" fill="#34574f">CLI output only   ·   o200k_base   ·   No model calls or billing measurements</text>
+</svg>

@@ -48,7 +48,7 @@ python3 -BS runqueue.py context-status --knowledge DIR --delivery ABSOLUTE_DRAFT
 
 - 自动匹配时不手动传 `--worker` 或 `--session`。只有 continue 且有真实读回时加 `--retained FILE`。材料超过预算时先移除可选信息，必需信息仍超限就缩小任务或换入口。仅把获准的正文交给对端。策略、预览、来源和回执保留在私有目录。
 - 文件派发由协调者核实对端执行。交付原件在已有 packet、worker、account、session、run 字段外，须带实测的 `"actual":{"model":"fictional-code","version":"demo-1","mode":"fresh","parent":null}`。接续和分支填实际父会话。核对数据来源，不能从建议复制实测。意外沿用旧会话或版本不符时停止登记，先对原单，禁止重复发送。旧记录仅提示 `reconcile`。
-- 目前仅 `antigravity` 的原生文字入口支持该策略，需 `--knowledge`、可核验的版本化模型标识和原有发送审批。模型名和版本均填写同一具体标识。豆包和接力卡没有等价的模型核验，使用原有流程或获准的文件交接。未验证跨供应商自动建会话。
+- `antigravity` 原生文字任务和 `devin-review` 原生静态审阅支持该策略。使用 `--knowledge` 和原有发送审批，模型名和版本均填写同一具体标识。Devin 原生入口只接受 `claude-fable-5-2-medium` 和全新会话。分工、预览和发送须使用同一份 `--adaptive POLICY`，策略变动后重新预览。豆包和手工接力卡沿用原有流程或获准的文件交接。
 - `context-status` 区分实际会话是否出现过、计划模式、材料全量或增量、旧版记录、未核实回执和没有本版交接的任务。可选的独立目标文件沿用[交接检查](handoff.md)格式。仅对活动目标、规则和原始要求做逐字核对。改写可能误报，出现原句也不足以证明功能完成。原审阅者另行签收。
 
 ## 反馈怎样进入下一次判断
