@@ -181,24 +181,46 @@ def offer(row, taken):
 
 
 def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, knowledge=None, check_root=None,
-           adaptive=None):
+           adaptive=None, draft_review=False):
+    import context_store
     import context_sync
     from adaptive import Policy
-    from task_intake import dependency_gap
+    from task_intake import IMAGE, dependency_gap, missing_ui_review, ui_authors, ui_inspection
     validate(plan)
-    access = context_sync.eligibility(knowledge, plan, check_root)
+    review = missing_ui_review(plan)
+    tasks = plan["tasks"] + ([review] if review else [])
+    # A structural draft may be needed before the coordinator can rebind the
+    # archive. Never use another edition to match workers or authorize a card.
+    refresh = False
+    try:
+        access = context_sync.eligibility(knowledge, plan, check_root)
+    except context_store.PlanMismatch:
+        if not review:
+            raise
+        refresh = True
+        access = None
     inventory(snapshot)
-    policy = Policy(adaptive, plan, now, knowledge) if adaptive is not None else None
+    policy = Policy(adaptive, plan, now, knowledge) if adaptive is not None and not refresh else None
     local = {}
     for ep in snapshot["endpoints"]:
         fact = effective(ep, "installed", now)
         if fact["value"] is True and not fact["conflict"] and ep["mode"] in ("provider", "fixture"):
             local[ep["endpoint_id"]] = ep
-    prior = existing(relay, plan) if relay else {}
+    prior = existing(relay, dict(plan, tasks=tasks)) if relay else {}
     for key, receipt in (receipts or {}).items():
         prior.setdefault(key, receipt)
+    if refresh:
+        import context_feedback
+        sessions, _ = context_feedback.history(knowledge, now)
+        job = job_id(plan, review["id"])
+        require(review["id"] not in prior and not any(
+            data["job"] == job for session in sessions.values() for data in session["seen"]),
+            f"Reconcile the existing UI review {job} before refreshing the plan. Do not resend.")
+        require(draft_review, "Knowledge is bound to another plan. Independent UI review pending. "
+                "Use assign with --review-plan NEW.json, check inputs and permissions, "
+                "then context-init, context-save and rerun assign. No offers made.")
     if policy:
-        for item in plan["tasks"]:
+        for item in tasks:
             key = job_id(plan, item["id"])
             if key in policy.registered and item["state"] != "done":
                 prior.setdefault(item["id"], dict(id=key, phase="review", worker=policy.registered[key]))
@@ -210,14 +232,23 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
     busy = {job["worker"] for job in prior.values() if "worker" in job
             and job["phase"] not in ("closed", "cancelled", "review")}
     reserved = {t["owner"] for t in active if "owner" in t}
+    authors = ui_authors(plan)
+    # A second model session must not let a worker take both sides of a review.
+    implementing = {t["id"] for t in tasks if t["action"] == "implement" and t["state"] == "open"}
+    inspecting = {t["id"] for t in tasks if ui_inspection(t) and t["state"] == "open"}
     taken = {}
     occupied = Counter(prior.get(t["id"], {}).get("worker", t.get("owner", lead)) for t in active)
     parents = set()
     rows = []
-    for task in plan["tasks"]:
+    for task in tasks:
         action, state = task["action"], task["state"]
+        visual = ui_inspection(task)
         role, *require_ops = ROLES[action]
         needs = {action, *require_ops, *task.get("skills", [])}
+        if visual:
+            needs.add("ui-review")
+            if any(IMAGE.search(path) for path in task["read"]):
+                needs.add("image-read")
         if task["write"]:
             needs.add("write")
         row = dict(id=task["id"], role=role, work=task["work"], why=task["why"],
@@ -229,10 +260,19 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
             terminal = job["phase"] in ("closed", "cancelled")
             row.update(decision="stop" if terminal else "wait", reasons=["registered"], relay=job)
             continue
+        if task is review:
+            row["proposed_task"] = review
         if state != "open":
             row.update(decision={"waiting": "wait", "done": "stop"}.get(state, "keep"), reasons=[state])
             continue
-        if not task.get("accept") or not task["read"] or action == "implement" and not task["write"]:
+        if refresh:
+            row.update(decision="wait", reasons=["refresh_knowledge"])
+            continue
+        if visual and (task["write"] or task["resources"] or needs & {"write", "run"}):
+            row["reasons"].append("review_scope")
+        if visual and not task.get("files"):
+            row["reasons"].append("review_inputs")
+        elif not task.get("accept") or not task["read"] or action == "implement" and not task["write"]:
             row["reasons"].append("incomplete_scope")
         if dependency_gap(task, plan["tasks"]):
             row["reasons"].append("dependency_unclear")
@@ -246,7 +286,10 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
         for held in active:
             if overlap(task, held):
                 row["reasons"].append("overlap:" + held["id"])
-        if row["reasons"]:
+        # For an unbound inspection report evidence gaps without creating an
+        # offer, changing the plan digest or treating the implementation as a grant.
+        pending_inputs = "review_inputs" in row["reasons"]
+        if row["reasons"] and not pending_inputs:
             row["decision"] = "wait"
             continue
         if policy and policy.hold(task):
@@ -260,8 +303,11 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
             row["reasons"].append("lead_unverified")
             row["decision"] = "wait"
             continue
-        for name in sorted(set(local) | set(workers)):
-            if name == lead and not policy:
+        candidates = set(local) | set(workers)
+        if visual:
+            candidates.add("devin-cli")
+        for name in sorted(candidates):
+            if name == lead and not policy and not visual:
                 continue
             worker = workers.get(name)
             rejected = match(worker, task, needs, local[name], now) if name in local else ["not_local"]
@@ -269,14 +315,18 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
                 rejected.append("reviewer_boundary")
             if "owner" in task and task["owner"] != name:
                 rejected.append("other_owner")
+            if visual and name in authors:
+                rejected.append("self_review")
             if name in busy or name in reserved and not policy:
                 rejected.append("busy")
-            if not rejected and access:
+            if not rejected and access and not pending_inputs:
                 failure = access(task, name, local[name].get("account_scope"))
                 if failure:
                     rejected.append(failure)
             if rejected:
                 row["excluded"][name] = rejected
+                continue
+            if pending_inputs:
                 continue
             extra = set(task.get("prefer", [])) & (set(worker["proof"]) - set(worker["blocked"]))
             candidate = dict(worker=name, preferred=sorted(extra),
@@ -288,6 +338,9 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
             options, cause = policy.expand(candidate, task, local[name])
             for option in options:
                 option["capacity"] -= occupied[name]
+                if ((visual and implementing.intersection(worker["allow"])) or
+                        (action == "implement" and inspecting.intersection(worker["allow"]))):
+                    option["capacity"] = min(1, option["capacity"])
                 parent = option["session"]["parent"]
                 if option["capacity"] <= 0 or parent and (name, parent) in parents:
                     cause = "busy"
@@ -295,6 +348,9 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
                 row["eligible"].append(option)
             if not any(c["worker"] == name for c in row["eligible"]):
                 row["excluded"][name] = [cause]
+        if pending_inputs:
+            row["decision"] = "wait"
+            continue
         if policy:
             if "control" in policy.tasks.get(task["id"], {}):
                 row["eligible"], row["comparisons"] = policy.paired_options(task, row["eligible"])
@@ -307,7 +363,7 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
             row["eligible"].sort(key=lambda c: (-len(c["preferred"]), c["worker"]))
         if not offer(row, taken):
             row["reasons"].append("no_match")
-            if action == "audit" or policy and (row["eligible"] or "owner" in task):
+            if visual or action == "audit" or policy and (row["eligible"] or "owner" in task):
                 row["decision"] = "wait"
             else:
                 active.append(task)
@@ -336,9 +392,12 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
                                          action=next(t["action"] for t in plan["tasks"] if t["id"] == row["id"]),
                                          topic=pick["topic"], session=pick["session"], parallel=len(taken) > 1,
                                          policy=policy.fingerprint)
-    return dict(schema="runslip.assignment.v1", advisory_only=True, project=plan["project"],
-                revision=plan["revision"], goal=plan["goal"], lead=lead, reviewer=reviewer,
-                local=sorted(local), tasks=rows, plan_digest=digest(plan), snapshot_digest=digest(snapshot))
+    report = dict(schema="runslip.assignment.v1", advisory_only=True, project=plan["project"],
+                  revision=plan["revision"], goal=plan["goal"], lead=lead, reviewer=reviewer,
+                  local=sorted(local), tasks=rows, plan_digest=digest(plan), snapshot_digest=digest(snapshot))
+    if refresh:
+        report["blocked"] = "refresh_knowledge"
+    return report
 
 
 def relay_card(plan, report, task_id, workspace, source_root=None, knowledge=None):
@@ -359,7 +418,8 @@ def relay_card(plan, report, task_id, workspace, source_root=None, knowledge=Non
     verified = ["SHA-256 checked"]
     if knowledge:
         import context_sync
-        packet = context_sync.build(plan, task_id, "devin-cli", knowledge, workspace, native=True)
+        packet = context_sync.build(plan, task_id, "devin-cli", knowledge, workspace, native=True,
+                                    allocation=row.get("allocation"))
         goal = packet["body"]
         verified.append("Context packet sha256:" + packet["packet"])
     return dict(id=job_id(plan, task_id), project=str(root), reviewer=plan["reviewer"], goal=goal,
@@ -372,6 +432,10 @@ def relay_card(plan, report, task_id, workspace, source_root=None, knowledge=Non
 
 
 REASONS_ZH = {
+    "refresh_knowledge": "档案绑定旧计划，当前只生成草稿，未匹配执行者",
+    "review_inputs": "独立审阅待补充已核准的同版截图或界面文案及摘要，不能沿用实现权限",
+    "review_scope": "静态审阅不得包含写入、执行或设备占用，请拆回主线",
+    "self_review": "需由主责和实现者以外的人员独立审阅",
     "fresh": "新开", "continue": "接续", "fork": "分支", "restart": "重启",
     "boundary_changed": "目标或范围变化", "explicit_choice": "已指定", "stalled_or_drift": "停滞或偏离目标",
     "independent": "独立工作", "no_session": "没有唯一可接续会话", "unverified_history": "历史无法核实",
@@ -411,12 +475,24 @@ def run(args):
     require(not (args.snapshot and (args.relay or args.source_root)), "Keep replay and live checks separate.")
     import adaptive
     from text_handoff import prior_jobs
+    from task_intake import missing_ui_review
     validate(plan)
+    review = missing_ui_review(plan)
+    expanded = dict(plan, tasks=plan["tasks"] + [review]) if review else plan
     report = assess(plan, snap, now, args.db if args.relay else None, args.source_root,
-                    None if args.snapshot else prior_jobs(plan), knowledge=args.knowledge, check_root=args.check_root,
-                    adaptive=adaptive.load(args))
+                    None if args.snapshot else prior_jobs(expanded), knowledge=args.knowledge, check_root=args.check_root,
+                    adaptive=adaptive.load(args), draft_review=bool(args.review_plan and not args.relay_card))
     require((not args.relay_card or args.check_root) and (not args.check_root or args.relay_card or args.knowledge),
             "Use --relay-card TASK or --knowledge with --check-root DIR.")
+    if args.review_plan:
+        import json
+        from cli_views import publish
+        require(not args.relay_card and review and "relay" not in report["tasks"][-1],
+                "No missing UI review to draft, or an existing review must be reconciled.")
+        validate(expanded)
+        report["draft"] = publish(json.dumps(expanded, ensure_ascii=False, indent=2) + "\n", args.review_plan)
+        if args.knowledge:
+            report["next"] = "Check inputs and permissions on the new plan, then context-init, context-save and rerun assign."
     if args.relay_card:
         require(not args.adaptive, "Adaptive file proposals require model and session reconciliation. Do not use an unbound relay card.")
         require(args.relay and args.format == "json", "Use --db RELAY_DB assign PLAN --relay in JSON mode.")
@@ -431,11 +507,19 @@ def run(args):
     view.field("Snapshot" if args.snapshot else "Local tools", "离线快照" if args.snapshot else "本机入口",
                view.items(report["local"]))
     view.field("Lead / reviewer", "主责／审阅", report["lead"] + " / " + report["reviewer"])
+    if "draft" in report:
+        view.field("Review draft", "独立审阅草稿", report["draft"])
+    if "next" in report:
+        view.field("Next", "下一步", view.t(report["next"],
+                   "按新计划核准同版输入和权限，使用 context-init 起草、context-save 保存后重跑 assign。"))
     for row in report["tasks"]:
         state = row["decision"]
         view.line(f'{row["id"]} · {row["role"]} · ' + view.t(state, {"offer":"建议分派", "wait":"等待",
                   "keep":"保留原归属", "stop":"结束"}[state]) + " · " + row["work"])
         view.field("Basis", "依据", row["why"])
+        if "proposed_task" in row and "relay" not in row and "draft" not in report:
+            view.line(view.t("  Save the proposed inspection with --review-plan NEW.json.",
+                             "  用 --review-plan NEW.json 另存含审阅项的计划，再核对输入和授权。"))
         view.field("Required", "必需能力", view.items(row["required"]))
         if row["owner"]:
             view.field("Owner", "指定执行者", row["owner"])
@@ -479,6 +563,7 @@ def add_commands(commands):
     cmd.add_argument("--at", help="UTC instant for offline replay")
     cmd.add_argument("--relay", action="store_true", help="check existing proposal IDs in --db read-only")
     cmd.add_argument("--relay-card", metavar="TASK", help="draft a disabled read-only inspection card")
+    cmd.add_argument("--review-plan", metavar="NEW", help="save a new plan including a missing static UI review")
     cmd.add_argument("--check-root", metavar="DIR", help="explicit root of frozen inputs")
     cmd.add_argument("--source-root", metavar="DIR", help="check pinned originals against the live project")
     display_options(cmd)

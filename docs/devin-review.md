@@ -20,6 +20,13 @@ review_search_copy --status
 - `--status` 不启动 Devin。核对 `previous` 的原编号、阶段和旧回执标记，同时查看 `local` 和私有目录 `reservation`。`has_process_record` 表示曾记录进程，`has_draft` 表示本地有原稿。`sent: false` 只说明本次查询没发。即使 `previous` 为空，也要查原对话、执行会话和未登记的手工作业。
 - 本机有接力库就带 `--db` 和 `--relay`。默认检查上述路径。使用自定义目录时沿用同一 `RELAY_STATE_DIR`。发送依赖 `~/.agents/skills/codex-devin-relay/scripts/relay.py`。未配置接力库时同时省略两个选项，仍保留 RunSlip 本机查重。
 - `--check-root` 是已获准交给 Devin 的工作目录，尽量只放最少的冻结文件。提取副本时用 `originals` 绑定原件并传 `--source-root`。若冻结文件本身就是审阅对象，可省略原件参数。v1 未建档时省略 `--knowledge`。有自定义工具清单时沿用 `--local-tools FILE`。
+- 使用自适应分工时，预览和发送都带 `--adaptive POLICY --knowledge DIR`。当前原生入口只能执行新会话的 `claude-fable-5-2-medium`，模型标识、版本、策略和输入均纳入核准摘要。
+
+### 工作区和冻结目录分开时
+
+默认在冻结目录中启动。仅在获准从已明确信任的项目根目录启动、冻结件和原件都在其下时，可另加 `--cli-workspace PROJECT`。该模式要求接力库和知识档案。接力单仍登记在冻结目录，预览列出相对项目根的文件名。CLI 运行目录可能包含更多资料，命令不会授信，任务说明也不提供系统级隔离。
+
+先查项目根的原单。只有核实是另一项已经交回、仍待签收的成果，且本次是独立范围，才可用 `--workspace-receipt JOB` 标明已核对的原单。原单版本和回执绑定到预览。未交回、归属不清、同一候选或回执有变化时停止核对，不重发、不替旧单签收。状态查询、预览和发送沿用相同参数。
 
 ## 准备和核准
 

@@ -12,7 +12,11 @@ from capabilities import canonical, digest, identifier, keys, natural, read_json
 from handoff import SHA, text
 from review_packet import _unique_fields
 from route_policy import file_name
-from runqueue import require
+from runqueue import QueueError, require
+
+
+class PlanMismatch(QueueError):
+    """An intact archive for this project still refers to another plan."""
 
 
 def connect(directory, write=False):
@@ -60,8 +64,9 @@ def latest(directory, plan=None):
         doc = head(db)
     require(doc, "Empty archive. Save a reviewed draft.")
     if plan:
-        require(doc["project"] == plan["project"] and doc["revision"] == plan["revision"]
-                and doc["plan_digest"] == digest(plan), "Knowledge is bound to another plan. Refresh and review.")
+        require(doc["project"] == plan["project"], "Knowledge belongs to another project. Check --knowledge.")
+        if doc["revision"] != plan["revision"] or doc["plan_digest"] != digest(plan):
+            raise PlanMismatch("Knowledge is bound to another plan. Review context-init, context-save and rerun assign.")
     return doc
 
 

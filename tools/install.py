@@ -66,6 +66,13 @@ PAYLOAD = (
     "examples/two-projects.json",
     "skills/coordinate-project-runs/SKILL.md",
     "skills/coordinate-project-runs/scripts/sample_macos.py",
+    "skills/thread-read-delta/SKILL.md",
+    "skills/thread-read-delta/agents/openai.yaml",
+    "skills/repeat-run-check/SKILL.md",
+    "skills/repeat-run-check/agents/openai.yaml",
+    "skills/runslip-handoff-check/SKILL.md",
+    "skills/runslip-handoff-check/agents/openai.yaml",
+    "skills/runslip-handoff-check/scripts/compact_json.py",
     "LICENSE",
 )
 

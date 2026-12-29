@@ -1,0 +1,16 @@
+{
+  "fixture": "Atlas legend, edition 2",
+  "encoding": "o200k_base",
+  "tiktoken": "0.14.0",
+  "body_bytes": 798,
+  "stdout": {
+    "full": {
+      "tokens": 1088,
+      "sha256": "07b1433dd72dc75185af0f548f2de3cc62b7f265a494fe3159ed80f7475994db"
+    },
+    "brief": {
+      "tokens": 212,
+      "sha256": "d387e74839351fbd706ad41be3ba29f7ccfc9f57b69be1008cf0685a1a11ae73"
+    }
+  }
+}

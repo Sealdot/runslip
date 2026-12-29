@@ -6,7 +6,7 @@ RunSlip 帮助同时维护多个 AI 项目的人，在中断或换人后找回**
 
 ![项目负责人、本机账本、真实 Codex CLI、离线执行端与审阅回执](docs/assets/zh/architecture.svg)
 
-[离线试用](#离线试用) · [工具兼容矩阵](#各个工具能做什么) · [评测报告](evaluation/results/report.zh.md) · [机器可读能力清单](runslip-capabilities.json)
+[离线试用](#离线试用) · [工具兼容矩阵](#各个工具能做什么) · [预览 Token 对照](#让-ai-少读重复的交接材料) · [评测报告](evaluation/results/report.zh.md) · [机器可读能力清单](runslip-capabilities.json)
 
 ## 离线试用
 
@@ -28,6 +28,14 @@ python3 runqueue.py route-preview examples/route-choices.json --snapshot example
 
 录屏来自真实终端执行上述命令，使用离线虚构任务，画面留出了阅读停顿。[原始终端记录](docs/assets/zh/offline.cast) · [录制与渲染程序](tools/record_demo.py)
 
+## 让 AI 少读重复的交接材料
+
+只需核对版本或剩余预算时，用 `context-preview --brief` 查看简报。以仓库自带的虚构地图任务为例，终端预览从 **1,088 降至 212 Token**。交接正文仍是 798 字节，核验时可以查看完整原件。
+
+![地图任务的交接预览对照。简报输出减少 80.5%，交接正文保持不变。](docs/assets/zh/preview-tokens.svg)
+
+用 `--brief --out 新文件.json` 可同时保存供回执核验的完整私有预览。图中只统计终端输出的 `o200k_base` 分词数，未测量模型费用。[复现实验](evaluation/results/preview-tokens.md#中文说明) · [交接范围与用法](docs/context-usage.md#只看预算和版本)
+
 ## 从计划到签收
 
 受管离线路径将计划摘要、批准范围和待检查文件绑定。执行端检查冻结字节并交回回执，指定审阅者收到同一份文件，按本次送审编号决定签收或退回。
@@ -43,6 +51,8 @@ python3 runqueue.py route-preview examples/route-choices.json --snapshot example
 **新 AI 接手项目**　运行 `python3 -BS examples/context_demo.py`，观察两台虚构电脑如何选出不同执行者，以及首次全量、同一会话增量和读回丢失后的完整交接。[项目知识交接指南](docs/context-usage.md)说明如何建档、绑定上游成果、核对接收和采用。用 `doctor --local --local-tools tools.json` 补充本机 CLI。自定义工具可按实测能力参与分工，默认通过文件交接。
 
 开工时用 `python3 runqueue.py doctor --local` 查本机入口，再用 [`assign` 主动分工](docs/assignment.md)区分已有归属、能独立验收的工作和必须等待的依赖。协调者提供本轮权限和能力证据。建议本身不会启动模型。
+
+**交互审阅**　即使实现已有负责人，或主责已接手只读体验走查，`assign` 仍会识别缺少的[界面审阅](docs/assignment.md#界面审阅分工)。截图和授权齐备后，按看图、交互审阅和同类任务证据比较 Devin Fable 与其他候选。已有审阅单时沿用原单。
 
 **按任务选择模型和会话**　用 `plan-draft --split` 从需求起草可复核的任务。可选的 [`assign --adaptive`](docs/adaptive.md) 每次按当前模型版本、实际回执和并行容量重新分配，区分新开、接续、分支和重启。参见[公开数据回放与局限](evaluation/results/adaptive.md)。
 

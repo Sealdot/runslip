@@ -6,7 +6,7 @@ RunSlip helps people managing several AI coding projects recover **why the work 
 
 ![Project owner, RunSlip ledger, live Codex CLI, offline worker and returned review packet](docs/assets/en/architecture.svg)
 
-[Try it offline](#try-it-offline) · [Tool compatibility](#which-tools-can-participate) · [Evaluation](evaluation/results/report.en.md) · [Machine-readable capabilities](runslip-capabilities.json)
+[Try it offline](#try-it-offline) · [Tool compatibility](#which-tools-can-participate) · [Preview tokens](#smaller-handoff-previews) · [Evaluation](evaluation/results/report.en.md) · [Machine-readable capabilities](runslip-capabilities.json)
 
 ## Try it offline
 
@@ -28,6 +28,14 @@ The preview selects the local fixture worker, ranks a fictional subscription end
 
 Captured from a live terminal running the commands above. Both workloads are offline. The recording includes pauses for reading. [Original terminal stream](docs/assets/en/offline.cast) · [Recorder and renderer](tools/record_demo.py)
 
+## Smaller handoff previews
+
+When an agent only needs to check a handoff’s version or remaining budget, `context-preview --brief` keeps the full text out of its working context. In the fictional Atlas example, the preview drops from **1,088 to 212 tokens**. The same 798-byte handoff remains available for review.
+
+![Atlas preview comparison. The brief uses 80.5% fewer tokens in CLI output. The handoff itself is unchanged.](docs/assets/en/preview-tokens.svg)
+
+Use `--brief --out NEW.json` to keep a complete private copy for receipt checks. This comparison measures terminal output with `o200k_base`. It does not measure model charges. [Reproduce the comparison](evaluation/results/preview-tokens.md) · [Check handoff scope](docs/context-usage.md)
+
 ## From plan to sign-off
 
 The managed offline path pins the plan digest, a scoped approval and the files being inspected. The worker records a receipt. The designated reviewer receives the frozen files and returns a decision referencing that submission.
@@ -41,6 +49,8 @@ The managed offline path pins the plan digest, a scoped approval and the files b
 ## Which tools can participate?
 
 At intake, run `python3 runqueue.py doctor --local` to discover local tools. [Use `assign`](docs/assignment.md#english-quick-reference) to compare independent units of work against recent evidence, existing owners and available workers. The coordinator verifies access before handing off a task.
+
+For interface changes and UX reviews, `assign` checks for a missing independent inspection even when the lead already owns the walkthrough. Save the proposed task with `--review-plan NEW.json`. RunSlip compares qualified workers, including Devin Fable, using scoped permissions, UI review experience and evidence of image reading for screenshots.
 
 Use `plan-draft --split` for an inert task proposal. Optional [adaptive allocation](docs/adaptive.md) rechecks model versions, outcomes and session choices at each decision. See the [historical replay and limits](evaluation/results/adaptive.md) before enabling cost trade-offs.
 

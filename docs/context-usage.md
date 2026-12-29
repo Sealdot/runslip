@@ -43,6 +43,18 @@ python3 runqueue.py context-preview plan.json legend --knowledge "$K" --check-ro
 2. 保存会核对计划摘要、上一版摘要和来源，向 `knowledge.sqlite3` 追加版本。并发修订只接收先保存的一份。再次 `context-init` 可起草新版本。计划变更需要重新核准各目的地，目标版变化要重新判断历史。每次另存新文件，不要直接改库。来源文件建议也按版保留。
 3. 预览默认按当前机器实时匹配。显式 `--worker ID` 可离线检查指定去向，此时不判定账号登录、工具可用或是否已有在途任务。JSON 仅供本地复核，含摘要和未发送条目 ID。自动匹配文件任务时可加 `--body-out NEW.txt` 单独导出正文。预览与导出都不派发、不登记接收、不改变签收。
 
+### 只看预算和版本
+
+在已有预览命令后加 `--brief`。命令仍执行完整的权限、版本和预算检查，终端只打印包标识、正文摘要、接收工具、传递方式、模式、原因、条目数量和尺寸。预算按字节计算，含相应通道的封装或附件。正文字符数不可直接当作 Token。
+
+```sh
+python3 runqueue.py context-preview plan.json legend --knowledge "$K" --check-root "$INPUT" --brief --out "$K/next.json"
+```
+
+`--out` 仍将**完整私有预览**写到新文件，供原流程核对和 `context-record` 使用。省略时只看简报。简报无法登记回执。原有的 `--body-out` 限制继续生效。预览不会派发。核准时读完整原件，特别留意遗漏、替换和撤销项。简报只缩小本地展示，发送正文、摘要绑定和所需授权不变。
+
+配套技能可按需单独使用。[交接预检](../skills/runslip-handoff-check/SKILL.md)用于核对预览。[重复任务核对](../skills/repeat-run-check/SKILL.md)用于重试前检查执行者与原回执。[对话增量回读](../skills/thread-read-delta/SKILL.md)用于反复查看同一对话。各技能由协调者在有权限的工具中使用，安装命令不会启动后台读取或改动其他 AI 的配置。
+
 ### 档案字段
 
 `items` 以稳定 ID 为键。每项含 `kind`、`body`、`source` 和 `state`。目标 `goal` 与生效规则 `rule` 自动必选。背景 `background`、决定 `decision` 和状态 `status` 按任务挑选。撤销用 `withdrawn`，新条目可用 `supersedes` 指向它。存在分歧的项标 `conflict`，必选时暂停。可用 `file` 指向 sources 中的 UTF-8 原文，此时保存时定位原句，使用时复查 SHA-256。无文件的摘要由协调者对照原件负责。避免在可见 ID、正文、回执编号和限制说明里写入私有信息。

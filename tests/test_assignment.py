@@ -36,6 +36,181 @@ class AssignmentTests(unittest.TestCase):
     def rows(self, relay=None):
         return assignment.assess(self.plan, self.snap, NOW, relay)["tasks"]
 
+    def test_lead_walkthrough_is_not_an_independent_review(self):
+        self.main.update(action="inspect", work="采集画面并核对失败和恢复路径", write=[],
+                         resources=["device"], owner=self.plan["lead"])
+        self.plan.update(goal="复核各功能的操作顺序、动作含义和返回路径，交付只读审阅。",
+                         tasks=[self.main], workers={})
+        main, gap = self.rows()
+        self.assertEqual((main["decision"], gap["reasons"]), ("keep", ["review_inputs"]))
+        review = gap["proposed_task"]
+        self.assertEqual(review["skills"], ["ui-review"])
+        self.assertFalse(review["resources"] or review["read"])
+        self.main.update(work="审阅各功能的交互体验")
+        self.assertEqual(len(self.rows()), 2)
+        self.plan["tasks"].append(review)
+        self.assertEqual(len(self.rows()), 2)
+        self.plan["tasks"].pop()
+        self.main["owner"] = "fixture-worker"
+        self.assertEqual(len(self.rows()), 1)
+        self.main["owner"] = self.plan["lead"]
+        for goal in ("只查交互审阅状态", "复盘上次交互设计审阅", "仅由主责自审界面交互",
+                     "交互体验审阅，不要交给其他 AI", "已领子单，审阅交互设计"):
+            self.plan["goal"] = goal
+            self.assertEqual(len(self.rows()), 1, goal)
+
+    def test_stale_knowledge_allows_only_a_checked_review_draft(self):
+        import context_store
+        knowledge = self.root / "knowledge"
+        self.plan["version"] = 2
+        context_store.save(self.plan, context_store.seed(self.plan, knowledge), knowledge)
+        original = context_store.latest(knowledge)
+        self.main.update(action="inspect", work="检查交互体验", owner=self.plan["lead"], write=[])
+        self.plan.update(revision="r4", goal="审阅交互设计", tasks=[self.main], workers={})
+        source, draft = self.root / "plan.json", self.root / "review.json"
+        source.write_text(json.dumps(self.plan))
+        args = [sys.executable, "-BS", ROOT / "runqueue.py", "--db", self.db, "assign", source,
+                "--knowledge", knowledge, "--relay"]
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("CREATE TABLE jobs(id PRIMARY KEY, phase)")
+            def invoke(*extra):
+                return subprocess.run([*args, *extra], capture_output=True, text=True)
+            blocked = invoke()
+            self.assertEqual(blocked.returncode, 2)
+            self.assertIn("--review-plan", blocked.stderr)
+            result = invoke("--review-plan", draft)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertIn("context-init", report["next"])
+            self.assertFalse(any(t["selected"] for t in report["tasks"]))
+            self.assertEqual(read_json(draft)["tasks"][-1]["id"], "ui-review")
+            self.assertEqual(context_store.latest(knowledge), original)
+            self.assertEqual(read_json(source), self.plan)
+            self.assertNotEqual(invoke("--relay-card", "export", "--check-root", self.root).returncode, 0)
+            db.execute("INSERT INTO jobs VALUES(?, 'review')", (assignment.job_id(self.plan, "ui-review"),))
+            db.commit()
+            other = self.root / "other.json"
+            self.assertNotEqual(invoke("--review-plan", other).returncode, 0)
+            self.assertFalse(other.exists())
+            self.plan["project"] = "another"
+            source.write_text(json.dumps(self.plan))
+            self.assertNotEqual(invoke("--review-plan", other).returncode, 0)
+            self.assertFalse(other.exists())
+
+    def test_recovered_inspection_needs_fresh_grant_before_selection(self):
+        import context_store
+        archive = self.root / "knowledge"
+        self.main.update(action="inspect", work="Review the UI", owner=self.plan["lead"], write=[])
+        self.plan.update(version=2, tasks=[self.main], workers={})
+        context_store.save(self.plan, context_store.seed(self.plan, archive), archive)
+        self.plan["revision"] = "next"
+        def assess(**options):
+            return assignment.assess(self.plan, self.snap, NOW, knowledge=archive, check_root=self.root, **options)
+        proposal = assess(draft_review=True)["tasks"][-1]["proposed_task"]
+        (self.root / "card.png").write_bytes(b"fixture")
+        proposal.update(read=["card.png"], files={"card.png": hashlib.sha256(b"fixture").hexdigest()})
+        self.plan["tasks"].append(proposal)
+        self.plan["workers"]["fixture-worker"] = self.worker
+        self.worker.update(allow={"ui-review": "current offline screens"})
+        self.worker["proof"].update({"ui-review": "prior report", "image-read": "prior image"})
+        with self.assertRaisesRegex(ValueError, "another plan"):
+            assess()
+        context_store.save(self.plan, context_store.seed(self.plan, archive), archive)
+        self.assertEqual(assess()["tasks"][-1]["decision"], "wait")
+        draft = context_store.seed(self.plan, archive)
+        draft["tasks"]["ui-review"]["destinations"]["fixture-worker"] = dict(
+            account="acct-fixture", scope="fixture", allow=["goal"], budget=8192, reserve=500)
+        context_store.save(self.plan, draft, archive)
+        main, review = assess()["tasks"]
+        self.assertEqual((main["decision"], review["selected"]), ("keep", "fixture-worker"))
+
+    def test_ui_gap_found_before_owned_shortcut_and_replay_does_not_dispatch(self):
+        self.plan.update(goal="审阅卡片交互及信息层级", tasks=[self.main], workers={})
+        source = self.root / "original.json"
+        source.write_text(json.dumps(self.plan))
+        original = source.read_bytes()
+        main, gap = self.rows()
+        self.assertEqual([main["decision"], gap["decision"]], ["keep", "wait"])
+        self.assertEqual(gap["reasons"], ["review_inputs"])
+        self.assertEqual(gap["excluded"]["devin-cli"], ["not_local"])
+        proposal = gap["proposed_task"]
+        self.assertFalse(proposal["read"] or proposal["write"] or proposal["resources"])
+        self.assertNotIn("owner", proposal)
+        self.assertEqual(self.plan, read_json(source))
+        draft = self.root / "draft.json"
+        args = [sys.executable, "-BS", ROOT / "runqueue.py", "assign", source, "--review-plan", draft,
+                "--snapshot", EXAMPLES / "capabilities.json", "--at", AT, "--format", "text", "--lang", "zh"]
+        result = subprocess.run(args, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("独立审阅", result.stdout)
+        self.assertEqual(read_json(draft), dict(self.plan, tasks=[self.main, proposal]))
+        self.assertEqual(source.read_bytes(), original)
+        self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+        self.main["state"] = "done"
+        self.assertEqual(len(self.rows()), 1)
+
+    def test_ui_review_uses_evidence_not_brand_and_never_inherits_rights(self):
+        self.plan.update(goal="Improve UI hierarchy", tasks=[self.main], workers={})
+        gap = self.rows()[-1]["proposed_task"]
+        gap.update(read=["card.png"], files={"card.png": "a"*64})
+        self.plan["tasks"].append(gap)
+        self.plan["workers"] = {"devin-cli": self.worker, "another-cli": self.other}
+        tools = self.root / "tools.json"
+        tools.write_text(json.dumps({"another-cli": "another"}))
+        with patch("capabilities.shutil.which", return_value="/fake"):
+            self.snap = discover(NOW, local=True, tools=tools)
+        self.plan["lead"] = self.main["owner"] = "codex-cli"
+        for worker in self.workers.values():
+            worker["allow"] = {"ui-review": "approved screen only"}
+            worker["proof"].update({"ui-review": "UX receipt", "image-read": "PNG receipt"})
+        self.worker["proof"]["visual-hierarchy"] = "similar"
+        main, review = self.rows()
+        self.assertEqual((main["decision"], review["selected"]), ("keep", "devin-cli"))
+        self.worker["blocked"]["image-read"] = "recent failure"
+        self.assertEqual(self.rows()[-1]["selected"], "another-cli")
+        self.other["allow"].clear()
+        self.assertEqual(self.rows()[-1]["decision"], "wait")
+        self.assertIn("unauthorized", self.rows()[-1]["excluded"]["another-cli"])
+        self.worker["blocked"].clear()
+        self.main["owner"] = "devin-cli"
+        self.assertIn("self_review", self.rows()[-1]["excluded"]["devin-cli"])
+        self.main["owner"] = "codex-cli"
+        gap["resources"] = ["device"]
+        self.assertIn("review_scope", self.rows()[-1]["reasons"])
+        gap.update(resources=[], state="done")
+        self.assertEqual([r["decision"] for r in self.rows()], ["keep", "stop"])
+
+    def test_ui_review_reuses_existing_job_even_when_missing_from_plan(self):
+        self.plan.update(goal="优化页面信息层级", tasks=[self.main], workers={})
+        key = assignment.job_id(self.plan, "ui-review")
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("CREATE TABLE jobs(id PRIMARY KEY, phase)")
+            db.execute("INSERT INTO jobs VALUES(?, 'review')", (key,))
+            db.commit()
+        main, review = self.rows(self.db)
+        self.assertEqual((main["decision"], review["relay"]["id"]), ("keep", key))
+        self.assertIsNone(review["selected"])
+        self.assertNotIn("proposed_task", review)
+
+    def test_multiple_sessions_cannot_review_the_same_workers_implementation(self):
+        self.main.update(state="open", accept=["A working screen"], work="Implement the UI")
+        self.main.pop("owner", None)
+        self.worker["allow"].clear()
+        self.plan.update(lead="codex-cli", tasks=[self.main], workers={"devin-cli":self.worker})
+        with patch("capabilities.shutil.which", return_value="/fake"):
+            self.snap = discover(NOW)
+        gap = self.rows()[-1]["proposed_task"]
+        gap.update(read=["panel.png"], files={"panel.png":"b"*64})
+        self.plan["tasks"].append(gap)
+        self.worker["allow"] = {"export":"allowed", "ui-review":"allowed"}
+        self.worker["proof"].update({"ui-review":"review", "image-read":"read", "implement":"app", "write":"app"})
+        model = dict(version="demo", proof="fixture", modes=["fresh"], tasks=["export","ui-review"])
+        policy = dict(version=1, project=self.plan["project"], revision=self.plan["revision"],
+                      goal=self.plan["goal"], tasks={}, workers={"devin-cli":dict(slots=2, models={"demo":model})})
+        main, check = assignment.assess(self.plan, self.snap, NOW, adaptive=policy)["tasks"]
+        self.assertEqual((main["selected"], check["decision"]), ("devin-cli", "wait"))
+        self.assertIsNone(check["selected"])
+
     def cli(self, *args, ok=True):
         p = subprocess.run([sys.executable, "-BS", ROOT / "runqueue.py", "--db", self.db,
                             "assign", EXAMPLES / "assignment.json", *args], cwd=self.root,

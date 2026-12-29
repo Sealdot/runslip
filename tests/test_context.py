@@ -104,6 +104,39 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(cli("context-status")["packets"], {})
         self.assertEqual(before, db.read_bytes())
 
+    def test_brief_preview_preserves_private_packet_and_checks(self):
+        self.save()
+        full = self.build()
+        saved = self.directory / "full.json"
+        cmd = [sys.executable, "-BS", ROOT / "runqueue.py", "context-preview", self.planfile, "legend",
+               "--knowledge", self.root, "--worker", self.worker, "--check-root", self.frozen, "--brief"]
+        def run(*args, code=0):
+            p = subprocess.run([*cmd, *args], cwd=self.directory, text=True, capture_output=True, timeout=10)
+            self.assertEqual(p.returncode, code, p.stderr)
+            self.assertNotIn("Traceback", p.stderr)
+            return p.stdout
+
+        before = (self.root / "knowledge.sqlite3").read_bytes()
+        stdout = run()
+        brief = json.loads(stdout)
+        self.assertTrue(brief["preview_only"])
+        self.assertEqual(brief["packet"], full["packet"])
+        self.assertEqual(brief["prompt_sha256"], hashlib.sha256(full["body"].encode()).hexdigest())
+        self.assertEqual(brief["remaining_bytes"], full["limit"] - full["size_bytes"])
+        self.assertEqual(brief["counts"]["omitted"], 1)
+        for secret in ("body", "context", "audience", "claim", "personal", "No network", "acct-fixture"):
+            self.assertNotIn(secret, stdout)
+        self.assertEqual(json.loads(run("--out", saved)), dict(brief, saved=str(saved)))
+        self.assertEqual(run("--out", saved, code=2), "")
+        self.assertEqual(read_json(saved), full)
+        self.assertEqual((self.root / "knowledge.sqlite3").read_bytes(), before)
+        write(self.args.preview, brief)
+        write(self.args.receipt, {})
+        with self.assertRaisesRegex(ValueError, "incomplete preview"):
+            context_feedback.record(self.args)
+        (self.frozen / "input.txt").write_bytes(b"another version")
+        self.assertEqual(run(code=2), "")
+
     def test_cli_checks_delivery_inside_the_supplied_root(self):
         self.save()
         draft = self.frozen / "交付稿.md"
@@ -292,6 +325,11 @@ class ContextTests(unittest.TestCase):
         self.save()
         delta = self.build(session="S", retained=self.copy)
         self.assertEqual(delta["context"]["withdrawn"], ["old"])
+        summary = context_sync.brief_preview(delta)
+        self.assertEqual(summary["mode"], "delta")
+        self.assertEqual(summary["counts"]["withdrawn"], 1)
+        self.assertEqual(summary["counts"]["replaced"], len(delta["context"]["replaced"]))
+        self.assertEqual(summary["counts"]["reused"], len(delta["reused"]))
         self.assertEqual(delta["context"]["replaced"], ["rule"])
         self.assertIn("Print the map", delta["body"])
         self.assertNotIn("Avoid live maps", delta["body"])

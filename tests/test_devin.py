@@ -342,6 +342,77 @@ class DevinReviewTests(unittest.TestCase):
         self.call("--send", preview["approval_digest"], success=False)
         self.assertEqual(len(self.sends()), 1)
 
+    def test_frozen_review_separate_from_unrelated_return_in_trusted_project(self):
+        self.setup_relay()
+        parent = self.home / "project"
+        parent.mkdir()
+        self.root = self.root.rename(parent / "screens")
+        self.source = self.source.rename(parent / "source")
+        self.opts = ["--check-root", self.root, "--source-root", self.source, "--relay",
+                     "--cli-workspace", parent, "--knowledge", self.archive]
+        self.env["WORKSPACE"] = parent.name
+        self.plan.update(version=2, goal="Approved context")
+        self.store_plan()
+        doc = context_store.seed(self.plan, self.archive)
+        doc["tasks"]["ui"]["destinations"]["devin-cli"] = dict(
+            account="local", scope="PRIVATE", allow=["goal"], budget=8192, reserve=1024, transport="native")
+        context_store.save(self.plan, doc, self.archive)
+        self.call(success=False)  # the project itself has no explicit trust entry
+        self.trust.write_text(json.dumps({"trusted_paths": [str(parent)]}))
+        with closing(sqlite3.connect(self.relay)) as db:
+            db.execute("insert into jobs values(?,?,?,1,?)", ("old", str(parent), "review",
+                       json.dumps({"receipt": {"candidate": "old-build"}})))
+            db.commit()
+            self.call(success=False)
+            self.opts.extend(["--workspace-receipt", "old"])
+            preview = self.call("--prompt-out", self.home / "prompt")
+            self.assertIn("screens/mock.txt", (self.home / "prompt").read_text())
+            db.execute("insert into jobs values(?,?,?,1,?)", ("duplicate", str(parent), "closed",
+                       json.dumps({"receipt": {"candidate": preview["candidate"]}})))
+            db.commit()
+            self.call(success=False)
+            db.execute("delete from jobs where id='duplicate'")
+            db.execute("update jobs set phase='running',rev=2")
+            db.commit()
+            self.call("--send", preview["approval_digest"], success=False)
+            db.execute("update jobs set phase='review',rev=3")
+            db.commit()
+            self.call("--send", preview["approval_digest"], success=False)
+            self.assertFalse(self.pending.exists())
+            self.call("--send", self.call()["approval_digest"])
+            self.assertEqual(len(self.sends()), 1)
+            self.assertEqual(list(db.execute("select project,phase,rev from jobs order by rowid")),
+                             [(str(parent), "review", 3), (str(self.root), "review", 1)])
+
+    def test_adaptive_ui_review_requires_pinned_version_and_binds_policy(self):
+        self.plan.update(version=2, goal="Review UI hierarchy")
+        self.task.update(work="Review UI hierarchy", skills=["ui-review"])
+        self.worker["proof"]["ui-review"] = "Synthetic screen critique"
+        self.store_plan()
+        doc = context_store.seed(self.plan, self.archive)
+        doc["tasks"]["ui"]["destinations"]["devin-cli"] = dict(
+            account="local", scope="PRIVATE", allow=["goal"], budget=8192, reserve=1024, transport="native")
+        context_store.save(self.plan, doc, self.archive)
+        path = self.home / "policy.json"
+        self.opts.extend(["--knowledge", self.archive, "--adaptive", path])
+        model = "claude-fable-5-2-medium"
+        entry = dict(version="unknown", proof="fixture", modes=["fresh"], tasks=["ui"])
+        policy = dict(version=1, project="atlas", revision="r1", goal=self.plan["goal"],
+                      workers={"devin-cli": dict(slots=1, models={model: entry})}, tasks={})
+        path.write_text(json.dumps(policy))
+        self.call(success=False)
+        entry["version"] = model
+        path.write_text(json.dumps(policy))
+        preview = self.call()
+        self.assertEqual(preview["allocation"]["model"], model)
+        policy["tasks"]["ui"] = dict(topic="design")
+        path.write_text(json.dumps(policy))
+        self.call("--send", preview["approval_digest"], success=False)
+        self.assertFalse(self.pending.exists())
+        result = self.call("--send", self.call()["approval_digest"])
+        self.assertEqual(result["allocation"]["topic"], "design")
+        self.assertEqual(len(self.sends()), 1)
+
     def test_manual_review_in_subdirectory_appears_after_preview(self):
         self.setup_relay()
         token = self.call()["approval_digest"]

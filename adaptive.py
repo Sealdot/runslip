@@ -216,7 +216,7 @@ class Policy:
         auth = self.doc and self.doc["tasks"][tid]["destinations"].get(name)
         from context_sync import transport_for
         native = auth and transport_for(self.plan, task, name, auth) == "native"
-        if native and name != "antigravity-cli":
+        if native and name not in ("antigravity-cli", "devin-cli"):
             return [], "model_unverified"
         if ("session" not in spec and task.get("owner") == name and
                 spec.get("intent") in ("followup", "explore")):
@@ -229,6 +229,10 @@ class Policy:
         for model, m in self.workers[name]["models"].items():
             if tid not in m["tasks"] or facts["value"] is not None and model not in facts["value"]:
                 continue
+            if native and name == "devin-cli":
+                from devin_adapter import MODEL
+                if model != MODEL:
+                    continue
             if "observed_at" in m:
                 at = utc(m["observed_at"])
                 if not at <= self.now < at + timedelta(minutes=15):

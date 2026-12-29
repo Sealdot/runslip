@@ -2,7 +2,7 @@
   "schema": "runslip.product-capabilities.v1",
   "product": "RunSlip",
   "review_base": "479030d2716d1dbffb7042edc806b970de9d9bdd",
-  "release_line": "0.3",
+  "release_line": "0.4",
   "languages": {
     "en": "README.md",
     "zh-CN": "README.zh-CN.md"
@@ -145,7 +145,7 @@
     "assign": {
       "output": "runslip.assignment.v1",
       "knowledge": "v1 optional, v2 required before allocation",
-      "scope": "Batch matching with named owners, receipts and read-only relay checks. Optional --adaptive for models, capacity and session plans",
+      "scope": "Batch matching with named owners, receipts and read-only relay checks. Optional --adaptive for models, capacity and session plans. --review-plan saves an unapproved independent UI inspection draft",
       "relay_card": "disabled frozen inspection draft only",
       "text_locales": ["en", "zh"],
       "dispatch": false,
@@ -153,7 +153,7 @@
     },
     "context-init": {"scope": "local plan and optional reviewed handoff", "dispatch": false},
     "context-save": {"scope": "append a private project edition with source fingerprints", "dispatch": false},
-    "context-preview": {"scope": "scoped prompt, optional adaptive binding and verified file-session delta", "dispatch": false},
+    "context-preview": {"scope": "scoped prompt, optional brief preview, adaptive binding and verified file-session delta", "dispatch": false},
     "receipt-health": {"scope": "current revision checks and optional private alerts", "resend": false},
     "weekly": {"scope": "two local reporting windows and live receipt gaps", "dispatch": false},
     "context-record": {"scope": "local delivery, understanding, use or dispute evidence with private snapshots", "approval": false},
@@ -163,7 +163,7 @@
       "dispatch": "explicit --send DIGEST",
       "model": "claude-fable-5-2-medium",
       "actions": ["inspect"],
-      "scope": "frozen files, fresh session, no automatic retries",
+      "scope": "frozen files, fresh session, optional adaptive policy and explicitly trusted project workspace, no automatic retries",
       "review": "separate"
     },
     "doubao-draft": {

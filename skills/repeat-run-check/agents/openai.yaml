@@ -1,0 +1,4 @@
+interface:
+  display_name: "重复任务核对"
+  short_description: "接续定时任务前核对在途工作、已完成项与未确认的外部动作"
+  default_prompt: "请用 $repeat-run-check 检查本期是否已有执行记录，指出需要补做或先对账的事项。"
