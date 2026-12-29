@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="394" viewBox="0 0 1000 394" role="img" aria-labelledby="title" lang="zh">
+<title id="title">一个人用 RunSlip 协调三个 AI</title>
+<rect x="0" y="0" width="1000" height="394" rx="18" fill="#092f30"/>
+<text x="38" y="47" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Atlas  /  离线地图</text>
+<text x="960" y="46" fill="#b0d3ca" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" text-anchor="end">分工示例</text>
+<path d="M38 72H962" fill="none" stroke="#32615c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="93" cy="221" r="35" fill="#c2fa85"/>
+<g transform="translate(93 221)" opacity="1">
+<path d="M0 -13a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0 -11 M-11 11v-2q0 -6 11 -6t11 6v2z" fill="none" stroke="#092f30" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="93" y="291" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle">你</text>
+<path d="M128 221H238" fill="none" stroke="#c2fa85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M229 214l9 7 -9 7" fill="none" stroke="#c2fa85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="246" y="175" width="192" height="92" rx="17" fill="#164c46"/>
+<text x="342" y="214" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="30" font-weight="700" text-anchor="middle">RunSlip</text>
+<text x="342" y="245" fill="#b0d3ca" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="500" text-anchor="middle">本地分工建议</text>
+<path d="M438 221 C500 221 475 114 546 114 H574" fill="none" stroke="#42776c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M438 221 C500 221 475 114 546 114 H574" fill="none" stroke="#c2fa85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100 105"/>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="602" cy="114" r="27" fill="#215851"/>
+<g transform="translate(602 114)" opacity="1">
+<path d="M-6 -8l-8 8 8 8M6 -8l8 8 -8 8M3 -12l-6 24" fill="none" stroke="#c2fa85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="650" y="122" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Codex</text>
+<text x="650" y="150" fill="#b0d3ca" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="500" text-anchor="start">开发地图阅读器</text>
+</g>
+<path d="M438 221 C500 221 475 221 546 221 H574" fill="none" stroke="#42776c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M438 221 C500 221 475 221 546 221 H574" fill="none" stroke="#c2fa85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100 105"/>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="602" cy="221" r="27" fill="#215851"/>
+<g transform="translate(602 221)" opacity="1">
+<path d="M-3 -12a9 9 0 1 1 0 18a9 9 0 1 1 0 -18 M4 4l8 8" fill="none" stroke="#c2fa85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="650" y="229" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Devin</text>
+<text x="650" y="257" fill="#b0d3ca" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="500" text-anchor="start">核对冻结版图例</text>
+</g>
+<path d="M438 221 C500 221 475 328 546 328 H574" fill="none" stroke="#42776c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M438 221 C500 221 475 328 546 328 H574" fill="none" stroke="#c2fa85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100 105"/>
+<g transform="translate(0 0)" opacity="1">
+<circle cx="602" cy="328" r="27" fill="#215851"/>
+<g transform="translate(602 328)" opacity="1">
+<path d="M-11 11l2 -7 15 -15q2 -2 5 1t1 4l-16 15zM3 -8l6 6" fill="none" stroke="#c2fa85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="650" y="336" fill="#ffffff" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="start">Antigravity</text>
+<text x="650" y="364" fill="#b0d3ca" font-family="Arial, Helvetica, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="500" text-anchor="start">起草更新说明</text>
+</g>
+</svg>

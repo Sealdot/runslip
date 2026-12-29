@@ -42,6 +42,7 @@ jobs:
       - name: Rebuild and verify the published charts and benchmark data
         run: |
           python -S tools/build_diagrams.py
+          node tools/build_tour.cjs
           python -S evaluation/build_report.py
           python -S evaluation/preview_tokens.py
           node evaluation/check_thread_delta.cjs
