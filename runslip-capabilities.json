@@ -2,7 +2,7 @@
   "schema": "runslip.product-capabilities.v1",
   "product": "RunSlip",
   "review_base": "479030d2716d1dbffb7042edc806b970de9d9bdd",
-  "release_line": "0.4",
+  "release_line": "0.7",
   "languages": {
     "en": "README.md",
     "zh-CN": "README.zh-CN.md"
@@ -236,9 +236,12 @@
       "dispatch": false,
       "approval": false
     },
+    "fusion": {"output": "runslip.fusion.v1", "scope": "Independent assignment drafts and evidence-bound feature choices with optional follow-up", "dispatch": false, "approval": false},
+    "overview": {"scope": "Read-only queue or knowledge summary with optional local change index", "dispatch": false},
+    "usage": {"scope": "Codex receipt counters or explicitly chosen session logs", "dispatch": false},
     "plan-draft": {
       "output": "runslip.plan-draft.v1",
-      "scope": "free-text request with explicit fields or --split for an unapproved assignment plan without workers",
+      "scope": "free-text request with --auto for advisory intake and per-task fusion recommendations, explicit fields or --split for an unapproved assignment plan without workers",
       "dispatch": false
     }
   },

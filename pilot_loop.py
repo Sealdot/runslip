@@ -30,7 +30,7 @@ def parse_plan(path, *, knowledge=None, drafting=False):
     require(isinstance(raw["projects"], list) and raw["projects"], "Provide at least one project.")
     projects = {}
     required = {"id", "goal", "reviewer", "workspace", "task", "candidate_files"}
-    optional = {"sandbox", "max_attempts", "timeout", "simulator"}
+    optional = {"sandbox", "max_attempts", "timeout", "simulator", "token_budget"}
     for entry in raw["projects"]:
         require(isinstance(entry, dict) and required <= entry.keys() <= required | optional,
                 "Check the project fields against the example manifest.")
@@ -63,6 +63,9 @@ def parse_plan(path, *, knowledge=None, drafting=False):
         for key, default, limit in (("max_attempts", 3, 100), ("timeout", 600, 86400)):
             value = spec.setdefault(key, default)
             require(type(value) is int and 1 <= value <= limit, f"{key} must be between 1 and {limit}.")
+        if "token_budget" in spec:
+            require(type(spec["token_budget"]) is int and spec["token_budget"] >= 0,
+                    "token_budget must be a nonnegative integer.")
         if "simulator" in spec:
             sim = spec["simulator"]
             require(isinstance(sim, dict) and set(sim) == {"udid", "mode"}
@@ -272,7 +275,45 @@ def verify_submission(db, project, submission):
             "Submission differs from its verified candidate or environment.")
 
 
-def advance(db, projects, root, retry, plan_key):
+def repeated_outcome(events):
+    """Two consecutive attempts returned the same objection or interruption."""
+    outcomes = []
+    for event in events:
+        kind = event["type"]
+        if kind == "start":
+            outcomes.append(None)
+        elif outcomes and kind == "review" and event["decision"] == "changes":
+            feedback = review_packet._feedback(event)
+            outcomes[-1] = ("review", event["candidate"], feedback["receipt"].strip())
+        elif outcomes and kind == "interrupt":
+            outcomes[-1] = ("interrupt", event["reason"].strip())
+    return len(outcomes) >= 2 and outcomes[-1] and outcomes[-2] == outcomes[-1]
+
+
+def launch_hold(db, spec, records, project, count, granted, strategy):
+    name = spec["id"]
+    if count >= spec["max_attempts"] + granted:
+        return dict(state="attempt_limit", project=name, attempts=count,
+                    detail="Inspect history, then use grant-attempt with a reason to authorize one more run.")
+    if "token_budget" in spec:
+        from usage import project_usage
+        usage = project_usage(db, name)
+        spent = usage["total_tokens"]
+        if spent is None or usage["attempts"] != count or spent >= spec["token_budget"]:
+            return dict(state="usage_unknown" if spent is None or usage["attempts"] != count else "token_limit",
+                        project=name, observed_tokens=spent, token_budget=spec["token_budget"], attempts=count)
+    if repeated_outcome(records):
+        if not strategy:
+            return dict(state="stalled", project=name, attempts=count, run=project["run"],
+                        next="Check evidence and supply --change-strategy RUN TEXT for this retry only.")
+        require(strategy[0] == project["run"] and strategy[1].strip(),
+                "The strategy must name the last stalled run and a specific change.")
+    elif strategy:
+        raise QueueError("A strategy change only applies to a stalled run.")
+    return None
+
+
+def advance(db, projects, root, retry, plan_key, strategy=None):
     state = replay(db)
     name = state.head()
     if name is None:
@@ -297,9 +338,9 @@ def advance(db, projects, root, retry, plan_key):
                     next="Copy the review packet, obtain the reviewer's response and run review-import on the copy.")
     if phase in ("queued", "changes", "blocked"):
         granted = db.execute("SELECT count(*) FROM pilot_grants WHERE project=?", (name,)).fetchone()[0]
-        if count >= spec["max_attempts"] + granted:
-            return dict(state="attempt_limit", project=name, attempts=count,
-                        detail="Inspect history, then use grant-attempt with a reason to authorize one more run.")
+        hold = launch_hold(db, spec, records, project, count, granted, strategy)
+        if hold:
+            return hold
         if phase == "blocked" and not retry:
             return dict(state="awaiting_retry", project=name, detail=project.get("reason"),
                         next="Inspect the workspace and receipts, then rerun with --retry-blocked.")
@@ -308,6 +349,8 @@ def advance(db, projects, root, retry, plan_key):
             suffix += "\n\nThe independent reviewer requested changes. Their feedback follows:\n" + project["last_review"]["receipt"]
         if phase == "blocked":
             suffix += "\n\nPrevious interruption: " + project.get("reason", "")
+        if strategy:
+            suffix += "\n\nChange of approach for this attempt: " + strategy[1].strip()
         task, binding = spec["task"] + suffix, None
         if "_knowledge" in spec:
             task, binding = knowledge_request(spec, suffix)
@@ -359,7 +402,18 @@ def run_plan(db, args):
     name = db.execute("PRAGMA database_list").fetchone()[2]
     require(name, "Use an on-disk database for a resumable plan.")
     import managed_routes
+    import inbox
+    channel = getattr(args, "review_inbox", None)
+    if channel:
+        require(not args.route and not args.snapshot and not managed_routes.enrolled(db),
+                "Managed routes require the original review path.")
+        directory = inbox.validate(channel, projects)
+        info = directory.stat()
+        identity = (info.st_dev, info.st_ino)
     if args.route or args.snapshot or managed_routes.enrolled(db):
+        require(not getattr(args, "change_strategy", None) and
+                not any("token_budget" in spec for spec in projects.values()),
+                "Use the approved managed route policy for the offline fixture.")
         require(not knowledge, "Managed routes only accept their approved frozen inputs.")
         require(args.route and args.snapshot, "A managed run requires --route and --snapshot.")
         require(args.watch_seconds == 0 and not args.follow_reviews and not args.retry_blocked,
@@ -369,12 +423,22 @@ def run_plan(db, args):
     root = Path(name + ".artifacts") / queue_id(db)
     deadline = time.monotonic() + args.watch_seconds
     retry = args.retry_blocked
+    strategy = getattr(args, "change_strategy", None)
     while True:
         version = db.execute("PRAGMA data_version").fetchone()[0]
-        result = advance(db, projects, root, retry, plan_key)
+        result = advance(db, projects, root, retry, plan_key, strategy)
+        strategy = None
         retry = False
         if result["state"] == "submitted":
             continue
+        if channel and result["state"] == "awaiting_review":
+            receipt = inbox.collect(db, directory, projects, result["project"], identity=identity)
+            if not receipt["pending"]:
+                if args.follow_reviews:
+                    continue
+                return dict(state="review_recorded", project=result["project"], packet_id=result["packet_id"],
+                            **receipt)
+            result["expected_receipt"] = str(directory / receipt["filename"])
         remaining = deadline - time.monotonic()
         waitable = result["state"] in ("running", "waiting_device") or (
             args.follow_reviews and result["state"] == "awaiting_review")
@@ -386,6 +450,9 @@ def run_plan(db, args):
                 if remaining <= 0:
                     return result
                 time.sleep(min(remaining, 1))
+                if channel and (os.path.lexists(result["expected_receipt"])
+                                or not directory.is_dir() or not os.path.samestat(info, directory.stat())):
+                    break  # a new receipt need not change SQLite
             continue
         time.sleep(min(remaining, 5 if result["state"] == "waiting_device" else 1))
 
@@ -428,5 +495,9 @@ def add_commands(commands):
     parser.add_argument("--snapshot", help="capability snapshot pinned by the approved route")
     parser.add_argument("--watch-seconds", type=int, default=0, help="bounded local wait, up to one day")
     parser.add_argument("--follow-reviews", action="store_true", help="also wait for imported decisions")
+    parser.add_argument("--review-inbox", metavar="DIR",
+                        help="trust this private local review channel for current packet replies only")
+    parser.add_argument("--change-strategy", nargs=2, metavar=("RUN", "TEXT"),
+                        help="new approach for a specific stalled run, within existing limits")
     parser.add_argument("--retry-blocked", action="store_true", help="start a fresh attempt after checking an interruption")
     parser.set_defaults(pilot_handler=run_plan)

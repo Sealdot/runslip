@@ -340,7 +340,7 @@ def publish(body, out):
 
 
 def output(args, data):
-    if args.action in ("run-report", "handoff", "value-report", "relay-discover") or (
+    if args.action in ("fusion", "overview", "run-report", "handoff", "value-report", "relay-discover") or (
             args.action == "assign" and args.format == "text"):
         print(data)
     elif getattr(args, "format", "json") == "json":

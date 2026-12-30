@@ -45,7 +45,10 @@ def validate(plan):
     seen = set()
     for task in plan["tasks"]:
         keys(task, ("id", "action", "work", "state", "why", "read", "write", "resources"),
-             ("accept", "depends_on", "skills", "prefer", "files", "originals", "owner"))
+             ("accept", "depends_on", "skills", "prefer", "files", "originals", "owner", "benefit", "cost"))
+        require(("benefit" in task) == ("cost" in task)
+                and all(type(task[k]) is int and task[k] >= 0 for k in ("benefit", "cost") if k in task),
+                "Provide both benefit and cost as nonnegative integers in the same unit.")
         require("owner" not in task or identifier(task["owner"]), "Invalid task owner.")
         require(identifier(task["id"]) and task["id"] not in seen and text(task["work"]) and text(task["why"])
                 and task["state"] in STATES and text(task["action"]) and task["action"] in ROLES,
@@ -292,7 +295,9 @@ def assess(plan, snapshot, now, relay=None, source_root=None, receipts=None, *, 
         if row["reasons"] and not pending_inputs:
             row["decision"] = "wait"
             continue
-        if policy and policy.hold(task):
+        # Never optimize away designated or independent reviews.
+        if not visual and action != "audit" and not task.get("owner") and (
+                ("benefit" in task and task["benefit"] <= task["cost"]) or (policy and policy.hold(task))):
             row["reasons"].append("handoff_cost")
             active.append(task)
             continue
@@ -497,6 +502,9 @@ def run(args):
         require(not args.adaptive, "Adaptive file proposals require model and session reconciliation. Do not use an unbound relay card.")
         require(args.relay and args.format == "json", "Use --db RELAY_DB assign PLAN --relay in JSON mode.")
         return relay_card(plan, report, args.relay_card, args.check_root, args.source_root, args.knowledge)
+    import fusion_advice
+    advice = fusion_advice.assess(plan, report=report, knowledge=None if args.snapshot else args.knowledge)
+    report["fusion_advice"] = [a for a in advice if a["strategy"] != "single"]
     report["replay"] = bool(args.snapshot)
     if args.format == "json":
         return report
@@ -507,6 +515,9 @@ def run(args):
     view.field("Snapshot" if args.snapshot else "Local tools", "离线快照" if args.snapshot else "本机入口",
                view.items(report["local"]))
     view.field("Lead / reviewer", "主责／审阅", report["lead"] + " / " + report["reviewer"])
+    for item in report["fusion_advice"]:
+        view.field("Consider fusion", "考虑同题多解", item["task"] + " · " +
+                   fusion_advice.describe(item, args.lang == "zh"))
     if "draft" in report:
         view.field("Review draft", "独立审阅草稿", report["draft"])
     if "next" in report:

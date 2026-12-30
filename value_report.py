@@ -21,7 +21,8 @@ COHORTS = {
 }
 EFFECTS = ("improved", "unchanged", "worse", "unknown")
 CONTACTS = ("reminders", "repeated_explanations", "relays", "repeat_confirmations")
-COUNTS = (*CONTACTS, "new_requests", "choices", "permissions", "constraints", "corrected",
+TOKEN_METRICS = ("cached_input_tokens", "uncached_input_tokens", "output_tokens")
+COUNTS = (*CONTACTS, *TOKEN_METRICS, *("baseline_" + key for key in TOKEN_METRICS), "new_requests", "choices", "permissions", "constraints", "corrected",
           "user_found", "false_alarms", "related_topics", "related_projects", "avoided_runs",
           "duplicate_runs", "missed_checks", "baseline_contacts", "coordination_seconds",
           "baseline_seconds")
@@ -169,7 +170,13 @@ def report(records, snapshots=()):
         timing = [r.get("result", {}).get("metrics", {}) for r in eligible]
         seconds = [m["coordination_seconds"] - m["baseline_seconds"] for m in timing
                    if "coordination_seconds" in m and "baseline_seconds" in m]
-        groups[name] = dict(records=len(group), registered=len(eligible), excluded=len(group)-len(eligible),
+        measured = [row["result"]["metrics"] for row in eligible
+                    if not row["missing"] and row["result"].get("safety") == "clear"
+                    and all(k in row["result"].get("metrics", {}) and "baseline_" + k in row["result"]["metrics"]
+                            for k in TOKEN_METRICS)]
+        token_delta = {k: sum(m[k] - m["baseline_" + k] for m in measured) for k in TOKEN_METRICS}
+        groups[name] = dict(token_pairs=len(measured), token_delta=token_delta if measured else None,
+                            records=len(group), registered=len(eligible), excluded=len(group)-len(eligible),
                             effects={k: effects[k] for k in EFFECTS}, metrics=totals,
                             incidents=sum(r.get("safety") == "incident" for r in results),
                             safety_unknown=sum(r.get("safety", "unknown") == "unknown" for r in results),
@@ -202,6 +209,9 @@ def render(data, lang):
         view.field("Before prompt / known (proposed, delivered, taken)", "追问前／已知（提出、送达、接手）",
                    " · ".join(f'{v["count"]}/{v["observed"]}' if v["observed"] else "—"
                               for v in group["before_prompt"].values()))
+        if group["token_pairs"]:
+            view.field("Token change (cached / uncached / output)", "Token 变化（缓存输入／非缓存输入／输出）",
+                       " / ".join(f'{v:+d}' for v in group["token_delta"].values()) + f' ({group["token_pairs"]})')
         view.field("Contacts vs baseline (pairs)", "协调次数变化（配对数）",
                    f'{group["contact_delta"]:+d} ({group["contact_pairs"]})' if group["contact_pairs"] else "—")
         view.field("Coordination seconds vs baseline (pairs)", "人工协调秒数变化（配对数）",

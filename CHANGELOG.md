@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.7.0-rc.1 · Local candidate
+
+- Recommend independent variants or a design comparison during intake and assignment. Respect scope, costs, existing owners and verified project history.
+- Draft independent assignments from one brief with [fusion](docs/fusion.md). Verify feature choices and paired observations against local files.
+- Include the v0.5 and v0.6 changes below in this local candidate. The latest public release remains v0.4.1.
+
+## v0.6.0 · Local candidate
+
+- Start with a lightweight intake recommendation. Read project changes and recorded decisions together with `overview`. Silence repeated checks using a caller-held index.
+- Collect a matching response from an explicitly trusted local reviewer directory and compare separate Codex session logs. [Guide](docs/efficiency.md)
+
+## v0.5.0 · Local candidate
+
+- Check verified Codex usage before starting another attempt. Pause after the same rejection of identical content twice or two identical interruptions.
+- Filter unchanged handoff reports with a cursor and compare delegation benefit with handoff cost. [Details](docs/efficiency.md)
+
 ## v0.4.1 · 2026-12-29
 
 - Follow one developer across agents and projects in the [English](README.md) and [Chinese](README.zh-CN.md) guides. Three illustrated examples cover assignment, an interrupted handoff and a shared simulator.

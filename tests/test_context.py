@@ -289,6 +289,26 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(info["versions"]["delivered"], dict(frozen="match", live="changed"))
         self.assertFalse(context_feedback.history(self.root)[1])
 
+    def test_overview_reads_live_receipts_and_keeps_prior_risks(self):
+        import overview
+        self.save()
+        packet = self.build(session="S")
+        self.stage(packet)
+        row, before = overview.archive(self.root)
+        self.assertEqual(row["stages"], {"delivered": 1})
+        self.assertNotIn("PRIVATE", str(row))
+        (self.sources / "run-1-delivered").unlink()
+        row, after = overview.archive(self.root)
+        self.assertNotEqual(after, before)
+        self.assertEqual(row["checks"]["invalid_evidence"], 1)
+        self.assertEqual(row["checks"]["live_unavailable"], 1)
+        self.items["goal"]["body"] = "Revision"
+        self.save()
+        row, _ = overview.archive(self.root, focus=True)
+        self.assertEqual(row["previous"], 1)
+        self.assertEqual(row["checks"]["invalid_prior"], 1)
+        self.assertEqual(row["goal"], "Revision")
+
     def test_receipt_does_not_itself_prove_retention(self):
         self.save()
         packet = self.build(session="S")

@@ -1,0 +1,14 @@
+{
+  "version": 1, "kind": "demo", "currency": "USD",
+  "variants": {
+    "east": {"worker":"example-east", "run":"draft-1", "artifact":"east.txt", "notes":"Names the trail and action."},
+    "west": {"worker":"example-west", "run":"draft-2", "artifact":"west.txt", "notes":"States offline availability."}
+  },
+  "comparison": {"method":"Check both drafts against the same three copy requirements.", "evidence":"check.txt", "limits":"Fictional copy review only."},
+  "choices": [
+    {"feature":"Trail name and Open map", "sources":["east"], "decision":"use", "why":"Identifies the destination and action.", "evidence":"final.txt"},
+    {"feature":"Offline status", "sources":["west"], "decision":"use", "why":"Makes the offline state explicit.", "evidence":"final.txt"},
+    {"feature":"Explore button", "sources":["west"], "decision":"skip", "why":"The action is ambiguous.", "evidence":"check.txt"}
+  ],
+  "result": {"base":"east", "artifact":"final.txt", "check":"check.txt", "next":"Observe a reader reopening the map offline."}
+}

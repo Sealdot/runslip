@@ -36,6 +36,17 @@ class AssignmentTests(unittest.TestCase):
     def rows(self, relay=None):
         return assignment.assess(self.plan, self.snap, NOW, relay)["tasks"]
 
+    def test_cost_before_offer_does_not_override_required_review(self):
+        self.job.update(benefit=1, cost=1)
+        self.assertEqual(self.rows()[1]["reasons"], ["handoff_cost"])
+        self.job.update(benefit=2)
+        self.assertEqual(self.rows()[1]["decision"], "offer")
+        self.job.update(action="audit", benefit=0)
+        self.assertNotIn("handoff_cost", self.rows()[1]["reasons"])
+        self.job.pop("cost")
+        with self.assertRaises(ValueError):
+            assignment.validate(self.plan)
+
     def test_lead_walkthrough_is_not_an_independent_review(self):
         self.main.update(action="inspect", work="采集画面并核对失败和恢复路径", write=[],
                          resources=["device"], owner=self.plan["lead"])

@@ -42,6 +42,15 @@ class OutcomeBriefTests(unittest.TestCase):
         result = self.cli("handoff", "--context", self.context, *args, ok=ok)
         return json.loads(result) if ok and "--format" not in args else result
 
+    def test_since_checks_all_selected_rows_and_view(self):
+        self.append(EVENTS[:2])
+        cursor = json.loads(self.cli("handoff", "--since", "start"))["cursor"]
+        self.assertEqual(json.loads(self.cli("handoff", "--since", cursor)), {"unchanged": True})
+        self.assertNotEqual(json.loads(self.cli("handoff", "--next", "--since", cursor))["cursor"], cursor)
+        self.append(EVENTS[2:3])
+        self.assertNotEqual(json.loads(self.cli("handoff", "--since", cursor))["cursor"], cursor)
+        self.cli("handoff", "--draft", "--since", "start", ok=False)
+
     def test_old_queue_without_setup_and_no_private_notes(self):
         self.cli("handoff", ok=False)
         self.assertFalse(self.db.exists())

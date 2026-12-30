@@ -261,6 +261,70 @@ class PilotLoopTests(unittest.TestCase):
         self.assertEqual((limited["state"], limited["attempts"]), ("attempt_limit", 2))
         self.assertEqual(len(self.calls("A")), 2)
 
+    def test_review_inbox_scoped_return_and_continuation(self):
+        self.plan(self.project("A"), self.project("B"))
+        self.assertEqual(self.call("run-plan", self.manifest, "--review-inbox", self.root / "A").returncode, 2)
+        self.assertFalse(self.calls("A"))
+        inbox = self.root / "channel"
+        inbox.mkdir(mode=0o700)
+        flags = ("--review-inbox", inbox)
+        waiting = self.run_plan(*flags)
+        packet = self.reviewable(waiting, "A")
+        path = Path(waiting["expected_receipt"])
+        path.write_text(json.dumps(self.answered(packet, "accepted", "proof")["response"]))
+        path.chmod(0o600)
+        self.assertEqual(self.run_plan(*flags)["state"], "review_recorded")
+        self.assertFalse(self.calls("B"))
+        waiting = self.run_plan(*flags)
+        packet = self.reviewable(waiting, "B")
+        path = Path(waiting["expected_receipt"])
+        path.write_text(json.dumps(self.answered(packet, "accepted", "proof")))
+        path.chmod(0o600)
+        self.assertEqual(self.run_plan(*flags, "--follow-reviews")["state"], "complete")
+        self.assertEqual(len(self.calls("B")), 1)
+
+    def test_stalled_requires_bound_new_approach_and_keeps_review(self):
+        self.plan(self.project("A"))
+        for _ in range(2):
+            packet = self.reviewable(self.run_plan(), "A")
+            self.review(packet, "changes", "Missing viewer proof")
+        for _ in range(2):
+            self.assertEqual(self.run_plan()["state"], "stalled")
+        self.assertEqual(self.call("run-plan", self.manifest, "--change-strategy", "wrong", "new").returncode, 2)
+        self.assertEqual(len(self.calls("A")), 2)
+        self.assertEqual(self.cli("overview")["projects"][0]["reason"], "stalled")
+        self.assertEqual(self.cli("handoff", "--next")["recommendation"]["action"], "reconcile")
+        packet = self.reviewable(self.run_plan("--change-strategy", "pilot-A-2", "Try offline"), "A")
+        self.assertIn("Try offline", self.calls("A")[2])
+        self.review(packet, "changes", "Missing viewer proof")
+        self.assertEqual(self.run_plan()["state"], "attempt_limit")
+
+    def test_unknown_usage_holds_retry(self):
+        self.plan(self.project("A", token_budget=99))
+        self.review(self.reviewable(self.run_plan(), "A"), "changes", "Missing proof")
+        self.assertEqual(self.run_plan()["state"], "usage_unknown")
+        self.assertEqual(len(self.calls("A")), 1)
+
+    def test_measured_budget_includes_cache_only_once(self):
+        fake = self.root / "codex"
+        fake.write_text(fake.read_text().replace("'type': 'turn.completed'",
+            "'type': 'turn.completed', 'usage': {'input_tokens':10,'cached_input_tokens':8,'output_tokens':2}"))
+        self.plan(self.project("A", token_budget=13))
+        for reason in ("missing proof", "incorrect"):
+            self.review(self.reviewable(self.run_plan(), "A"), "changes", reason)
+        hold = self.run_plan()
+        self.assertEqual((hold["state"], hold["observed_tokens"]), ("token_limit", 24))
+        self.assertEqual(len(self.calls("A")), 2)
+        self.assertEqual(self.cli("usage", "--project", "A")["uncached_input_tokens"], 4)
+
+    def test_zero_budget_and_invalid_budget(self):
+        for budget in (-1, True, 0.5):
+            self.plan(self.project("A" + str(budget), token_budget=budget))
+            self.assertEqual(self.call("run-plan", self.manifest).returncode, 2)
+        self.plan(self.project("A", token_budget=0))
+        self.assertEqual(self.run_plan()["state"], "token_limit")
+        self.assertEqual(self.calls("A"), [])
+
     def test_invalid_paths_and_manifest_changes_are_rejected(self):
         spec = self.project("A")
         self.plan({**spec, "candidate_files": ["../outside.txt"]})

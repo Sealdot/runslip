@@ -2,6 +2,8 @@
 
 在源码目录用 `python3 runqueue.py` 运行。Windows 可用 `py -3 runqueue.py`，macOS 和 Linux 支持安装到新的独立前缀。[安装方法](install.md)
 
+先看[轻量任务、增量概览、用量预算与本机回收](efficiency.md)。
+
 ## 从一句需求整理检查草案
 
 ```sh

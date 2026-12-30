@@ -1,0 +1,7 @@
+{
+  "version": 1, "project": "atlas", "revision": "offline-1",
+  "goal": "Explain offline access to the saved trail map.",
+  "lead": "codex-cli", "reviewer": "atlas-reviewer", "action": "draft",
+  "inputs": ["input.txt"], "variants": ["east", "west"],
+  "accept": ["Name the trail.", "Say whether the map opens offline.", "Give a next action."]
+}

@@ -14,6 +14,8 @@ On Atlas, an offline map project, the author keeps building the reader while oth
 
 [![Example assignment. Codex builds the reader, Devin checks a frozen copy of the legend and Antigravity drafts release notes. Download the demo.](docs/assets/en/agents.svg)](https://github.com/Sealdot/runslip/releases/download/v0.4.1/runslip-demo-en.mp4)
 
+For open-ended work, [compare independent variants](docs/fusion.md#english-quick-reference), trace each selected feature to its source and verify the combined result.
+
 ## Switch agents without starting over
 
 The map exported. Will it reopen on a tablet without a connection? Check the original process, device and receipt before retrying. The next agent gets a [brief](docs/context-usage.md) with the result and the open question. A designated reviewer [checks the exact revision](docs/review.md) and accepts it or requests changes.

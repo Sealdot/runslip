@@ -14,6 +14,8 @@ RunSlip 是本地运行的命令行工具。它根据能力和权限建议分工
 
 [![分工示例。Codex 开发阅读器，Devin 核对冻结版图例，Antigravity 起草更新说明。点击下载中文演示。](docs/assets/zh/agents.svg)](https://github.com/Sealdot/runslip/releases/download/v0.4.1/runslip-demo-zh.mp4)
 
+同一需求也可以交给多个 AI 独立作答。用 [同题多解，择优融合](docs/fusion.md) 记录各版贡献、取舍理由和合稿后的实测。
+
 ## 换个 AI，从上次停下的地方继续
 
 地图已导出，平板断网后还能打开吗？先核对原进程、设备和回执，避免重复启动。接手者从[交接单](docs/context-usage.md)看清已完成和待验证的部分。指定审阅者依据[同一版文件和证据](docs/review.md)决定签收或退回。

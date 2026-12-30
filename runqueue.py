@@ -222,6 +222,9 @@ def main():
     import context_sync
     import doubao_adapter
     import antigravity_adapter
+    import fusion
+    import overview
+    import usage
     import weekly
     import recovery
     import devin_adapter
@@ -252,7 +255,7 @@ def main():
     note.add_argument("text")
     for module in (codex_dispatch, review_packet, sim_resource, pilot_loop, capabilities, route_policy,
                    managed_routes, plan_draft, cli_views, handoff, discovery, value_report, assignment,
-                   doubao_adapter, antigravity_adapter, devin_adapter, recovery, weekly, context_sync):
+                   doubao_adapter, antigravity_adapter, devin_adapter, recovery, weekly, context_sync, usage, overview, fusion):
         module.add_commands(commands)
     args = cli.parse_args()
     try:
@@ -261,7 +264,8 @@ def main():
             return 0
         if hasattr(args, "offline_handler"):
             result = args.offline_handler(args)
-            cli_views.output(args, result)
+            if args.action != "overview" or result is not None:
+                cli_views.output(args, result)
             return 0
         with closing(connect(":memory:" if args.action == "demo" else args.db)) as db:
             if hasattr(args, "pilot_handler"):

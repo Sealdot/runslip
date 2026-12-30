@@ -205,6 +205,19 @@ class ValueTest(LocalTest):
         self.assertNotIn("acceptance", r["decisions"][0]["result"])
         self.assertFalse(self.db.exists())
 
+    def test_token_comparisons_need_both_measurements_and_live_evidence(self):
+        metrics = dict(cached_input_tokens=8, uncached_input_tokens=2, output_tokens=5,
+                       baseline_cached_input_tokens=7, baseline_uncached_input_tokens=9, baseline_output_tokens=4)
+        complete = dict(self.case, result=dict(self.result, metrics=metrics))
+        replay = dict(complete, cohort="replay", decision="replay")
+        other = dict(complete, result=dict(complete["result"], safety="unknown"), decision="other")
+        data = report([complete, complete, replay, other])["cohorts"]
+        self.assertEqual(data["same_tool"]["token_pairs"], 1)
+        self.assertEqual(data["same_tool"]["token_delta"]["uncached_input_tokens"], -7)
+        self.assertIsNone(data["replay"]["token_delta"])
+        metrics.pop("output_tokens")
+        self.assertIsNone(report([complete])["cohorts"]["same_tool"]["token_delta"])
+
     def test_time_pairs_and_unregistered_results(self):
         result = dict(self.result, metrics={"baseline_seconds": 12, "coordination_seconds": 35})
         second = dict(self.case, decision="post hoc", result=result)

@@ -38,6 +38,26 @@ def text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def retry_hold(db, name, project):
+    """A queue summary must not advise retrying past a live run-plan stop."""
+    if project["phase"] not in ("changes", "blocked"):
+        return None
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pilot_plan'").fetchone():
+        return None
+    import managed_routes
+    if managed_routes.enrolled(db):
+        return None
+    from pilot_loop import launch_hold
+    row = db.execute("SELECT spec FROM pilot_plan WHERE slot=1").fetchone()
+    spec = next((s for s in json.loads(row[0]) if s["id"] == name), None) if row else None
+    if not spec:
+        return None
+    events = [r["event"] for r in history(db, name)]
+    count = sum(e["type"] == "start" for e in events)
+    granted = db.execute("SELECT count(*) FROM pilot_grants WHERE project=?", (name,)).fetchone()[0]
+    return launch_hold(db, spec, events, project, count, granted, None)
+
+
 def queue_rows(db):
     state, plans = Queue(), {}
     for record in history(db):
@@ -50,12 +70,16 @@ def queue_rows(db):
         if sub and sub["run"] != p["run"]:
             sub = None
         review = p["last_review"]
-        yield dict(project=name, original_goal=p["goal"], source=plans[name], phase=p["phase"],
+        row = dict(project=name, original_goal=p["goal"], source=plans[name], phase=p["phase"],
                    head=state.head(), reviewer=p["reviewer"], worker=p["worker"], run=p["run"],
                    resources=[key for key, run in state.resources.items() if run == p["run"]],
                    candidate=sub["candidate"] if sub else None, submission=sub["id"] if sub else None,
                    evidence=sub["evidence"] if sub else None, last_review=review,
                    interruption=p.get("reason") if p["phase"] == "blocked" else None)
+        hold = retry_hold(db, name, p)
+        if hold:
+            row["retry_hold"] = hold
+        yield row
 
 
 def relay_rows(db, names, *, allow_missing=False):
@@ -249,6 +273,8 @@ def evaluate(row, item, goals, successor, roots):
         row.update(action="reconcile", reason="arrived")
     elif row.get("arrival") in ("unchecked", "unreadable"):
         row.update(action="reconcile", reason="unchecked")
+    elif row.get("retry_hold") and (not item or item.get("action", "continue") == "continue"):
+        row.update(action="reconcile", reason=row["retry_hold"]["state"])
     elif item and "action" in item:
         if item["action"] == "continue" and (row["phase"] not in ("changes", "planned", "queued")
                 or row.get("head", row["project"]) != row["project"] or not row.get("ready", True)
@@ -284,6 +310,11 @@ def decisions(rows):
 
 
 REASONS = {
+    "token_limit": ("Token budget reached. Hold new attempts.", "已达 Token 预算，停止新增尝试。"),
+    "usage_unknown": ("Check missing token evidence before retrying.", "缺少有效用量，核实前不重试。"),
+    "stalled": ("Repeated outcome. Check the evidence and change strategy before retrying.",
+                "连续两轮结果相同，先核对证据并调整方案。"),
+    "attempt_limit": ("Attempt limit reached. Check the original scope.", "已达尝试次数上限，核对原范围。"),
     "stale": ("The source changed. Refresh the comparison before reusing advice.",
               "原单或候选已变，先按新状态重做判断。"),
     "drift": ("Check changed or unavailable receipt files before relying on them.",
@@ -477,13 +508,7 @@ def render(data, lang, brief=False):
     return "\n".join(view.lines)
 
 
-def handoff(args):
-    require(not args.brief or args.format == "text", "--brief requires --format text.")
-    require(not getattr(args, "related", None) or args.preflight, "--related requires --preflight.")
-    require(getattr(args, "goals", None) is None or args.preflight, "--goals requires --preflight.")
-    if getattr(args, "preflight", None) is not None:
-        from preflight import preflight
-        return preflight(args)
+def inputs(args):
     goals, successor, work = {}, {}, {}
     if args.context:
         raw = Path(args.context).expanduser().read_text(encoding="utf-8")
@@ -491,13 +516,37 @@ def handoff(args):
     names = list(dict.fromkeys(args.project or work))
     require(not work or set(names) <= set(work), "Project missing from context.")
     rows = snapshot(args.db, args.relay, names)
+    return goals, successor, work, rows
+
+
+def evaluated(args):
+    goals, successor, work, rows = inputs(args)
+    return evaluate_rows(args, goals, successor, work, rows)
+
+
+def evaluate_rows(args, goals, successor, work, rows):
+    roots = [Path(p).expanduser().resolve(strict=True) for p in args.check_root]
+    return [evaluate(r, work.get(name), goals, successor, roots) for name, r in rows.items()]
+
+
+def handoff(args):
+    since = getattr(args, "since", None)
+    if since is not None:
+        require(not args.draft and not args.preflight and args.format == "json"
+                and (since == "start" or SHA.fullmatch(since)), "Use --since start or a JSON handoff cursor.")
+    require(not args.brief or args.format == "text", "--brief requires --format text.")
+    require(not getattr(args, "related", None) or args.preflight, "--related requires --preflight.")
+    require(getattr(args, "goals", None) is None or args.preflight, "--goals requires --preflight.")
+    if getattr(args, "preflight", None) is not None:
+        from preflight import preflight
+        return preflight(args)
+    goals, successor, work, rows = inputs(args)
     if args.draft:
         require(rows and not args.decisions and not args.next_only and args.format == "json",
                 "Draft requires projects and unfiltered JSON output.")
         data = draft(rows)
     else:
-        roots = [Path(p).expanduser().resolve(strict=True) for p in args.check_root]
-        projects = [evaluate(r, work.get(name), goals, successor, roots) for name, r in rows.items()]
+        projects = evaluate_rows(args, goals, successor, work, rows)
         data = dict(schema="runslip.handoff.v1", advisory_only=True, decisions=decisions(projects),
                     reconcile=[r["project"] for r in projects if r["action"] == "reconcile"])
         if not args.decisions:
@@ -507,12 +556,21 @@ def handoff(args):
             del data["reconcile"]
         elif not args.decisions:
             data["projects"] = projects
+        if since is not None:
+            # Include ALL evaluated evidence, even when showing only one recommendation.
+            cursor = digest([str(Path(args.db).expanduser().resolve()), args.relay, args.lang,
+                             args.next_only, args.decisions, projects])
+            if cursor == since:
+                data = dict(unchanged=True)
+            else:
+                data["cursor"] = cursor
     body = render(data, args.lang, args.brief) if args.format == "text" else json.dumps(data, ensure_ascii=False, indent=2)
     return publish(body + "\n", args.out)
 
 
 def add_commands(commands):
     cmd = commands.add_parser("handoff", help="read goals, evidence and user decisions without dispatch")
+    cmd.add_argument("--since", help="start or previous cursor. Suppress identical verified JSON reports.")
     cmd.add_argument("--project", action="append", help="select a project or relay job (repeatable)")
     cmd.add_argument("--relay", action="store_true", help="read a CodexDevinRelay jobs database instead")
     source = cmd.add_mutually_exclusive_group()

@@ -13,7 +13,7 @@ SERIAL = r"按顺序|依次|依序|串行|\b(?:in order|sequentially)\b"
 NEXT = r"然后|随后|接着|之后|最后|再(?!次)|\b(?:and then|then|next|finally|afterwards)\b"
 PARALLEL = r"同时|并行|同步|\b(?:in parallel|meanwhile|concurrently|simultaneously)\b"
 OTHER = r"另外|另行|独立|另一个|\b(?:separately|also|independently)\b"
-LIMIT = (r"限制|约束|不|禁止|别|无需|严禁|只允许|仅限|跳过|"
+LIMIT = (r"限制|约束|不(?!同(?:的)?\s*(?:AI|模型|智能体))|禁止|别|无需|严禁|只允许|仅限|跳过|"
          r"\bskip\s+(?:(?:independent|visual|UI|UX|design)\s+)*review\b|"
          r"\b(?:constraints?|restrictions?|do not|don't|never|no|without|read[- ]only|must not)\b")
 ACCEPT = r"验收(?:条件|标准|要求|(?=\s*[:：]))|成功标准|\b(?:acceptance(?: criteria)?|done when|success criteria)\b"
@@ -26,6 +26,7 @@ NO_WAIT = re.compile(
     r"does not depend on)\b[^,，.;\n]*", re.I)
 SEPARATOR = re.compile(
     rf"(?<=[；;。!?！？\n])|(?<=\.)(?=\s|$)|(?<!task )(?<!step )(?<=[\s，,])(?=\d{{1,6}}[.)、](?!\d)\s*\S)|"
+    r"(?<=(?:不要|不用|无需|禁止)同题多解[，,])|"
     rf"(?<=[,，])(?=\s*(?:{NEXT}|{PARALLEL}|{OTHER}|{LIMIT}|{ACCEPT}|{WAIT}|只|仅|先|only\b))|"
     rf"(?<!and )(?<=\s)(?=(?:and )?then\b)|(?<=[^\s，,])(?=然后|接着|同时|另外)|"
     rf"(?<=\s)(?=without (?!waiting)|but (?:do not|don't|never))|(?=但(?:不|别|禁止))", re.I)

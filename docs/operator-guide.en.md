@@ -1,5 +1,7 @@
 # Operating RunSlip
 
+For quick intake, use `plan-draft "Check the export" --auto`. Use `overview --save first.json` then `overview --since first.json --quiet` on the same ledger. Check the exit code before treating empty output as unchanged. `usage` reports recorded Codex tokens, including cached input once. See the [local workflow guide](efficiency.md) for budgets and trusted reviewer directories.
+
 From the unpacked source folder, use `python3 runqueue.py` on macOS/Linux or `py -3 runqueue.py` on Windows. To install a relocatable macOS/Linux command in a fresh prefix, run `python3 tools/install.py --prefix ./local-tools`. The command is then `./local-tools/bin/runslip`. Place the ledger outside any workspace a real worker may edit.
 
 ## Turn an inspection brief into a proposal
